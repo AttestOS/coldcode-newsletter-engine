@@ -18,9 +18,11 @@ from pathlib import Path
 API = 'https://api.cloudflare.com/client/v4'
 EMAIL = re.compile(r'^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$')
 DOMAIN = re.compile(r'^[a-z0-9.-]+\.[a-z]{2,}$')
-VENTURE_IDS = {'stpi': 'stpi', 'deskos': 'bidfold', 'attestos': 'proofhand', 'tightbucket': 'tightbucket'}
+VENTURE_IDS = {'stpi': 'stpi', 'deskos': 'bidfold', 'attestos': 'proofhand', 'tightbucket': 'tightbucket', 'mecha': 'coldread'}
 NEWSLETTERS = {'stpi': 'The Placement Desk', 'deskos': 'The Tender Desk',
-               'attestos': 'Proof of Work', 'tightbucket': 'The Leak List'}
+               'attestos': 'Proof of Work', 'tightbucket': 'The Leak List', 'mecha': 'The Promise Trace'}
+# Mechanism Audit was Jacaranda-branded; its public page shares the Coldread
+# checkout and contact, but the legacy-brand mapping remains owner-reviewable.
 # Every query only reads metadata, sent-mail records or suppression state.
 SOURCES = {
  'stpi': ('stpi-leads',
@@ -29,7 +31,7 @@ SOURCES = {
     "SELECT lower(trim(email)) AS value FROM outreach WHERE email IS NOT NULL AND (status='bounced' OR reply_kind IN ('bounce','stop','undeliverable'))",
     "SELECT lower(trim(email)) AS value FROM leads WHERE email IS NOT NULL AND status IN ('dnc','dead','paused')"]),
  'deskos': ('deskos',
-   "SELECT lower(trim(to_email)) AS email, MAX(sent_at) AS last_sent FROM outbox WHERE status='sent' AND kind <> 'press' AND sent_at IS NOT NULL GROUP BY lower(trim(to_email)) ORDER BY email",
+   "SELECT lower(trim(to_email)) AS email, MAX(sent_at) AS last_sent FROM outbox WHERE status='sent' AND sent_at IS NOT NULL GROUP BY lower(trim(to_email)) ORDER BY email",
    ["SELECT lower(trim(email)) AS value FROM mail_suppress WHERE email IS NOT NULL",
     "SELECT lower(trim(entry)) AS value FROM dnc WHERE entry IS NOT NULL",
     "SELECT lower(trim(email)) AS value FROM leads WHERE email IS NOT NULL AND status IN ('dnc','bounced','undeliverable')"]),
@@ -37,6 +39,10 @@ SOURCES = {
    "SELECT lower(trim(to_email)) AS email, MAX(sent_at) AS last_sent FROM outbox WHERE status='sent' AND sent_at IS NOT NULL GROUP BY lower(trim(to_email)) ORDER BY email",
    ["SELECT lower(trim(email)) AS value FROM suppress WHERE email IS NOT NULL",
     "SELECT lower(trim(contact_email)) AS value FROM prospects WHERE contact_email IS NOT NULL AND status IN ('unsub','bounced','undeliverable')"]),
+ 'mecha': ('jacaranda-labs',
+   "SELECT lower(trim(to_email)) AS email, MAX(sent_at) AS last_sent FROM outbox WHERE status='sent' AND sent_at IS NOT NULL GROUP BY lower(trim(to_email)) ORDER BY email",
+   ["SELECT lower(trim(target)) AS value FROM suppress WHERE target IS NOT NULL",
+    "SELECT lower(trim(email)) AS value FROM leads WHERE email IS NOT NULL AND status IN ('unsubscribed','bounced','undeliverable','blocked')"]),
  'tightbucket': ('tightbucket',
    "SELECT lower(trim(to_email)) AS email, MAX(sent_at) AS last_sent FROM outbox WHERE status='sent' AND sent_at IS NOT NULL GROUP BY lower(trim(to_email)) ORDER BY email",
    ["SELECT lower(trim(email)) AS value FROM optouts WHERE email IS NOT NULL",
@@ -75,7 +81,8 @@ def main():
         raise ValueError('private outputs must be outside repository')
     # Tokens are passed via the environment, never written to the repository or logs.
     env_names = {'stpi': 'STPI_CF_API_TOKEN', 'deskos': 'BIDFOLD_CF_API_TOKEN',
-                 'attestos': 'PROOFHAND_CF_API_TOKEN', 'tightbucket': 'TIGHTBUCKET_CF_API_TOKEN'}
+                 'attestos': 'PROOFHAND_CF_API_TOKEN', 'tightbucket': 'TIGHTBUCKET_CF_API_TOKEN',
+                 'mecha': 'COLDREAD_CF_API_TOKEN'}
     tokens = {key: os.environ.get(name, '').strip() for key, name in env_names.items()}
     owner_mail = {x.strip().lower() for x in os.environ.get('NEWSLETTER_OWNER_EMAILS', '').split(',') if EMAIL.fullmatch(x.strip())}
     blocked, blocked_domains, candidates, failures = set(owner_mail), set(), {}, []
@@ -122,7 +129,7 @@ def main():
         for row in rows: f.write(json.dumps(row, ensure_ascii=True) + '\n')
     print(json.dumps({'snapshot_path': str(filename), 'counts_by_venture': {VENTURE_IDS[v]: sum(r['venture'] == VENTURE_IDS[v] for r in rows) for v in SOURCES},
                       'unavailable_sources': [VENTURE_IDS[v] for v in failures],
-                      'not_integrated': ['tapstall', 'openpractice', 'coldread', 'kiln', 'leadloom', 'estate', 'jacaranda'],
+                      'not_integrated': ['tapstall', 'openpractice', 'kiln', 'leadloom', 'estate', 'jacaranda'],
                       'warning': 'Provisional only: SMTP acceptance is not proof of delivery; unprocessed bounces, stops and inaccessible ventures are not covered. No messages sent.'}, indent=2))
 
 if __name__ == '__main__':

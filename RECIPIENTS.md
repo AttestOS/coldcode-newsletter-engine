@@ -6,13 +6,13 @@ No code here sends messages. Inputs and outputs contain private contact data and
 
 ## Read-only provisional D1 snapshot
 
-`scripts/private_d1_snapshot.py` reads the existing sent, bounce and suppression tables of STPi, Bidfold, Proofhand and TightBucket using separate Cloudflare API tokens supplied as environment variables: `STPI_CF_API_TOKEN`, `BIDFOLD_CF_API_TOKEN`, `PROOFHAND_CF_API_TOKEN`, `TIGHTBUCKET_CF_API_TOKEN`. Tokens need only the account and D1 access necessary for read-only queries. Never write tokens to a source file or print them. `NEWSLETTER_OWNER_EMAILS` may contain comma-separated internal sender addresses to exclude.
+`scripts/private_d1_snapshot.py` reads the existing sent, bounce and suppression tables of STPi, Bidfold, Proofhand, TightBucket and the legacy Mechanism Audit backend for Coldread using separate Cloudflare API tokens supplied as environment variables: `STPI_CF_API_TOKEN`, `BIDFOLD_CF_API_TOKEN`, `PROOFHAND_CF_API_TOKEN`, `TIGHTBUCKET_CF_API_TOKEN`, `COLDREAD_CF_API_TOKEN`. Tokens need only the account and D1 access necessary for read-only queries. Never write tokens to a source file or print them. `NEWSLETTER_OWNER_EMAILS` may contain comma-separated internal sender addresses to exclude.
 
 ```sh
 python3 scripts/private_d1_snapshot.py --out-dir /private/newsletter-contacts
 ```
 
-The output is a new 0600 JSONL file in the directory provided; it contains actual addresses, canonical venture IDs and newsletter names. The script refuses to write inside the repository and prints aggregate counts, source failures and coverage limitations only. It does not connect Tapstall, Open Practice, Coldread, KiLN, LeadLoom, the estate or Jacaranda. Other suppression systems, unmatched stop replies, unprocessed/late bounces, sending identities and mailbox monitoring need verification. Marked **provisional**, the snapshot is not a complete or send-ready list. Generate a fresh snapshot and recheck every applicable suppression store immediately before any future send. Existing temporary credentials will need replacements with appropriately scoped, durable credentials before an automated refresh can run.
+The output is a new 0600 JSONL file in the directory provided; it contains actual addresses, canonical venture IDs and newsletter names. The script refuses to write inside the repository and prints aggregate counts, source failures and coverage limitations only. It does not connect Tapstall, Open Practice, KiLN, LeadLoom, the estate or Jacaranda. The Mechanism Audit site is Jacaranda-branded and shares the Coldread checkout/contact; its assignment to the Coldread newsletter is provisional pending owner confirmation. Other suppression systems, unmatched stop replies, unprocessed/late bounces, sending identities and mailbox monitoring need verification. Marked **provisional**, the snapshot is not a complete or send-ready list. Generate a fresh snapshot and recheck every applicable suppression store immediately before any future send. Existing temporary credentials will need replacements with appropriately scoped, durable credentials before an automated refresh can run.
 
 ## Generic private event selector
 

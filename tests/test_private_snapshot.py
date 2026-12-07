@@ -19,7 +19,7 @@ class PrivateSnapshotTests(unittest.TestCase):
             if path.startswith('/accounts?'):
                 return [{'id': token}]
             if '/d1/database?' in path:
-                db = {'t-stpi':'stpi-leads','t-bid':'deskos','t-proof':'attestos','t-tight':'tightbucket'}[token]
+                db = {'t-stpi':'stpi-leads','t-bid':'deskos','t-proof':'attestos','t-tight':'tightbucket','t-mecha':'jacaranda-labs'}[token]
                 return [{'name': db, 'uuid': db}]
             raise AssertionError('unexpected call')
         def fake_query(path, token, sql):
@@ -28,7 +28,7 @@ class PrivateSnapshotTests(unittest.TestCase):
                         {'email': 'stop@example.test', 'last_sent': '2026-12-07 01:00:00'}]
             return [{'value': 'stop@example.test'}] if token == 't-bid' and 'mail_suppress' in sql else []
         env = {'STPI_CF_API_TOKEN':'t-stpi', 'BIDFOLD_CF_API_TOKEN':'t-bid',
-               'PROOFHAND_CF_API_TOKEN':'t-proof', 'TIGHTBUCKET_CF_API_TOKEN':'t-tight'}
+               'PROOFHAND_CF_API_TOKEN':'t-proof', 'TIGHTBUCKET_CF_API_TOKEN':'t-tight', 'COLDREAD_CF_API_TOKEN':'t-mecha'}
         # The script deliberately excludes .test addresses; use .example.org for these fixtures.
         def non_test_query(path, token, sql):
             return [{k: (v.replace('example.test', 'sample.example.org') if isinstance(v,str) else v) for k,v in row.items()}
@@ -41,11 +41,11 @@ class PrivateSnapshotTests(unittest.TestCase):
             summary = json.loads(output.getvalue())
             self.assertNotIn('kept@', output.getvalue())
             self.assertNotIn('stop@', output.getvalue())
-            self.assertEqual(summary['counts_by_venture'], {'stpi':1,'bidfold':1,'proofhand':1,'tightbucket':1})
+            self.assertEqual(summary['counts_by_venture'], {'stpi':1,'bidfold':1,'proofhand':1,'tightbucket':1,'coldread':1})
             path = Path(summary['snapshot_path'])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             rows = [json.loads(line) for line in path.read_text().splitlines()]
-            self.assertEqual({r['venture'] for r in rows}, {'stpi','bidfold','proofhand','tightbucket'})
+            self.assertEqual({r['venture'] for r in rows}, {'stpi','bidfold','proofhand','tightbucket','coldread'})
             self.assertTrue(all(r['email'] == 'kept@sample.example.org' for r in rows))
             self.assertTrue(all(r['review_status'] == 'provisional_not_authorized_for_sending' for r in rows))
 
