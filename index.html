@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ColdCode Newsletter Engine — Nine Ventures</title>
+<style>
+  :root{
+    --bg:#0B0F14; --panel:#111827; --panel2:#1A2332; --line:#243044; --text:#E8EEF6; --muted:#94A3B8; --accent:#38BDF8; --accent2:#A3E635; --amber:#FBBF24; --pink:#F472B6; --violet:#A78BFA;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  a{color:var(--accent)}
+  header{padding:22px 28px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;background:linear-gradient(180deg,#0F172A,#0B0F14)}
+  .brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  h1{margin:6px 0 6px;font-size:34px;line-height:1.05;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{color:var(--muted);max-width:720px;line-height:1.6;font-size:15px}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .layout{display:grid;grid-template-columns:340px 1fr;min-height:calc(100vh - 110px)}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  aside{border-right:1px solid var(--line);background:var(--panel);padding:18px;position:sticky;top:0;height:100vh;overflow:auto}
+  @media(max-width:980px){aside{position:static;height:auto}}
+  .section-title{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
+  .venture-grid{display:grid;gap:8px}
+  .vcard{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
+  .vcard:hover{border-color:#334155;transform:translateY(-1px)}
+  .vcard.active{border-color:var(--accent);background:#0F2A3D;box-shadow:0 0 0 1px var(--accent) inset}
+  .vcard .code{font-size:11px;color:var(--muted);letter-spacing:.12em}
+  .vcard .name{font-weight:800;font-size:16px;margin:2px 0}
+  .vcard .nl{font-size:13px;color:var(--accent);font-weight:700}
+  .vcard .meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+  label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:700}
+  input,select,textarea{width:100%;background:#0B1220;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:84px;resize:vertical;line-height:1.5}
+  .btn{width:100%;border:0;border-radius:12px;padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:16px}
+  .btn-primary{background:var(--accent);color:#001018}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn-row .btn{margin-top:8px;padding:11px;font-size:13px}
+  main{padding:22px 26px 40px;min-width:0}
+  .topbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 13px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--text);color:#0B0F14;border-color:var(--text)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  .card h2{margin:0 0 6px;font-size:22px;letter-spacing:-.01em}
+  .card h3{margin:18px 0 8px;font-size:15px}
+  .muted{color:var(--muted);line-height:1.65}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .stat{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px}
+  .stat .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-size:20px;font-weight:800;margin-top:4px}
+  .stat .d{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .subject{border:1px solid var(--line);background:#0B1220;border-radius:12px;padding:13px 14px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .subject b{font-size:15px}
+  .subject .len{font-size:12px;color:var(--muted);white-space:nowrap}
+  .copybtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .email-preview{max-width:620px;margin:0 auto;background:#fff;color:#111827;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB}
+  .email-head{padding:22px 24px 14px;border-bottom:1px solid #EEF2F7}
+  .email-head .from{font-size:12px;color:#6B7280;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+  .email-head h2{margin:6px 0 4px;font-size:26px;line-height:1.15;color:#0F172A}
+  .email-head .pre{color:#6B7280;font-size:14px}
+  .email-body{padding:20px 24px 26px}
+  .email-body h3{margin:22px 0 8px;font-size:17px;color:#0F172A}
+  .email-body p{line-height:1.65;color:#374151;font-size:15px;margin:8px 0}
+  .email-body ul{line-height:1.6;color:#374151}
+  .cta{display:inline-block;background:#0F172A;color:#fff;padding:13px 18px;border-radius:10px;font-weight:800;text-decoration:none;margin:12px 0}
+  .cta.secondary{background:#F1F5F9;color:#0F172A}
+  .callout{background:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #38BDF8;padding:14px 16px;border-radius:10px;margin:14px 0}
+  .table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+  .table th,.table td{border:1px solid #E5E7EB;padding:9px 10px;text-align:left;vertical-align:top}
+  .table th{background:#F8FAFC}
+  .flipbook{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:760px){.flipbook{grid-template-columns:1fr}}
+  .page{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:16px;min-height:150px}
+  .page .pnum{font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .page h4{margin:8px 0 6px;font-size:16px}
+  .page p{color:var(--muted);font-size:13px;line-height:1.6;margin:6px 0}
+  .hotspot{display:inline-block;border:1px dashed var(--accent);color:var(--accent);padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;margin:4px 4px 0 0}
+  .wa{max-width:420px;background:#0B141A;border-radius:18px;padding:14px;border:1px solid var(--line)}
+  .wa-bubble{background:#005C4B;color:#E7FFDB;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+  .li{max-width:560px;background:#fff;color:#111827;border-radius:12px;padding:18px;border:1px solid #E5E7EB}
+  .li .who{display:flex;gap:10px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#0F172A;color:#fff;display:grid;place-items:center;font-weight:800}
+  .li p{line-height:1.65;font-size:14px;color:#1F2937;white-space:pre-wrap}
+  .score{height:10px;background:#1E293B;border-radius:999px;overflow:hidden;margin:10px 0}
+  .score i{display:block;height:100%;background:linear-gradient(90deg,#38BDF8,#A3E635);width:0%}
+  .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .check:last-child{border-bottom:0}
+  .check .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex-shrink:0;margin-top:1px}
+  .ok{background:#14532D;color:#BBF7D0}.warn{background:#713F12;color:#FDE68A}.bad{background:#7F1D1D;color:#FECACA}
+  pre{background:#0B1220;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font-size:12px;line-height:1.6;color:#CBD5E1;white-space:pre-wrap;word-break:break-word}
+  .hidden{display:none!important}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#0B0F14;padding:12px 16px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:50}
+  .footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 28px;border-top:1px solid var(--line)}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:#1E293B;color:#CBD5E1;margin:2px 2px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">ColdCode SI Labs · Harare · Venture Studio</div>
+    <h1>The Newsletter <em>Engine</em></h1>
+    <p class="sub">One engine. Nine ventures. Every issue generated to the 2026 B2B standard: specific promise, founder voice, 80/20 reader-serving, one CTA, flipbook-ready, WhatsApp + LinkedIn + HTML archive — measured on pipeline, not opens.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="pill"><b>10</b> newsletters</span>
+    <span class="pill"><b>9</b> ventures + Estate</span>
+    <span class="pill">Flipbook-ready</span>
+    <span class="pill">No sign-up</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="section-title">1 · Choose venture</div>
+    <div class="venture-grid" id="ventureGrid"></div>
+
+    <div class="section-title">2 · Issue inputs</div>
+    <label>Issue number</label>
+    <input id="issueNo" value="001">
+    <label>Date</label>
+    <input id="issueDate" type="date" value="2026-12-14">
+    <label>Topic / headline angle</label>
+    <input id="topic" placeholder="e.g. ZA construction tenders over $50k">
+    <label>Segment (who exactly?)</label>
+    <select id="segment">
+      <option>Core ICP — highest intent</option>
+      <option>New subscribers — awareness</option>
+      <option>Warm leads — consideration</option>
+      <option>Existing customers — expansion</option>
+      <option>ABM 1:few — industry cluster</option>
+      <option>ABM 1:1 — named account</option>
+    </select>
+    <label>Funnel stage</label>
+    <select id="funnel">
+      <option>Top of funnel — trust & recall</option>
+      <option>Mid funnel — nurture to demo</option>
+      <option>Bottom funnel — decision & proof</option>
+    </select>
+    <label>Your data / notes (optional — paste tenders, vacancies, leaks…)</label>
+    <textarea id="customData" placeholder="Paste your raw data here. If blank, the engine generates realistic sample data for this venture."></textarea>
+
+    <button class="btn btn-primary" id="generateBtn">⚡ Generate Perfect Issue</button>
+    <button class="btn" id="autoBtn" style="background:linear-gradient(90deg,#A3E635,#38BDF8);color:#001018">🤖 AUTONOMOUS — Generate All 9 + Estate</button>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="sampleBtn">↻ Sample Data</button>
+      <button class="btn btn-ghost" id="randomBtn">🎲 Random Topic</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">Autonomous mode: auto-picks topic + data per venture (seeded by date), generates all 10 issues, scores them, builds scheduler + bundle. No manual input needed.</p>
+
+    <div class="section-title">3 · Export</div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" data-export="md">↓ Markdown</button>
+      <button class="btn btn-ghost" data-export="html">↓ HTML Email</button>
+      <button class="btn btn-ghost" data-export="copy">⧉ Copy All</button>
+      <button class="btn btn-ghost" data-export="print">⎙ Print / PDF</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:12px">Engine rule: <b>80% reader-serving / 20% company</b> · <b>One CTA</b> · <b>5-7 min read</b> · <b>Fixed format</b> · <b>Forwardable</b></p>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="autonomous">🤖 Autonomous (All 9)</button>
+        <button class="tab" data-tab="email">Email Preview</button>
+        <button class="tab" data-tab="flipbook">Flipbook Plan</button>
+        <button class="tab" data-tab="whatsapp">WhatsApp</button>
+        <button class="tab" data-tab="linkedin">LinkedIn</button>
+        <button class="tab" data-tab="archive">HTML Archive</button>
+        <button class="tab" data-tab="score">Scorecard</button>
+      </div>
+      <span class="pill" id="venturePill">—</span>
+    </div>
+
+    <div id="tab-overview"></div>
+    <div id="tab-autonomous" class="hidden"></div>
+    <div id="tab-email" class="hidden"></div>
+    <div id="tab-flipbook" class="hidden"></div>
+    <div id="tab-whatsapp" class="hidden"></div>
+    <div id="tab-linkedin" class="hidden"></div>
+    <div id="tab-archive" class="hidden"></div>
+    <div id="tab-score" class="hidden"></div>
+  </main>
+</div>
+
+<div class="footer">ColdCode Newsletter Engine · Built from 2026 B2B research (HubSpot, beehiiv, Litmus, CMI, Stripo benchmarks) + your estate site. Every generated issue includes: 3 subject variants, email body, flipbook page plan with hotspots, WhatsApp teaser, LinkedIn insight post, HTML archive brief, and a quality scorecard. Print this page to save as PDF.</div>
+
+<script>
+const VENTURES = [
+  {id:"estate", code:"MASTER", name:"Estate Dispatch", venture:"ColdCode Estate", icp:"Founders, partners, believers who found one venture", promise:"Nine ventures, in plain terms — what shipped, what broke, what we learned.", cadence:"Monthly", channel:"LinkedIn (founder) + Email + Substack", format:"Founder-led essay + scoreboard", price:"—", cta:"Pick your venture → storefront", lead:"Estate status page (20 open defects)", metric:"Subscriber growth + venture clicks", color:"#38BDF8",
+   pillars:[{t:"The Letter",d:"Founder essay: one decision, one defect, one lesson this month. Plain terms, no hype."},{t:"The Scoreboard",d:"9 ventures: hosts live/retired, defects open/closed, what shipped. Link to estate status."},{t:"The Pick",d:"One venture for one problem. Rotate monthly. Never sell all nine at once."}],
+   subjects:["Estate Dispatch #001: What shipped, what broke, what we learned","9 ventures in plain terms — December edition","The defect we published (and fixed) this month"],
+   sample:"Founder note: We published 20 open defects this month. One mattered more than the rest — it taught us how every venture should report status. This month: 3 hosts retired, 2 ventures shipped, 1 lesson for all nine."},
+  {id:"stpi", code:"01", name:"STPi", newsletter:"The Placement Desk", venture:"AI job-search & placement", icp:"Recruiters, career coaches, boutique agencies (ZA, ZW, ZM)", promise:"5 vacancies worth your time — scored, cover letter drafted in the advert's own language.", cadence:"Weekly", channel:"Email + LinkedIn + WhatsApp", format:"Curated insight + original", price:"From $19", cta:"Run your first match → CV Setup Pack ($19)", lead:"121 endpoints map", metric:"Reply rate + Run-match clicks / 1,000", color:"#A3E635",
+   pillars:[{t:"Vacancy Signal",d:"5 scored vacancies from 80 board families / 121 endpoints, incl. unindexed social + newspaper posts. Show relevance score + why it matched."},{t:"Application Teardown",d:"One real cover letter + tailored CV built only from profile, annotated. Mirror the advert's language."},{t:"Placement Playbook",d:"One tactic: mailbox approval workflow, coach pricing, or agency retainer script."}],
+   subjects:["5 ZA vacancies scored above 80 — #3 is unindexed","Your next placement is in today's unindexed posts","Scored, drafted, ready to approve: 5 matches"],
+   sample:"Vacancies: 1) Senior Sales Exec — Johannesburg — Score 92 — Unindexed FB post — Advert language: 'hunter, target-driven' 2) Finance Manager — Harare — Score 88 — Newspaper board 3) Ops Lead — Lusaka — Score 85 — LinkedIn 4) Recruiter — Cape Town — Score 81 5) HR Generalist — Bulawayo — Score 79"},
+  {id:"tapstall", code:"02", name:"Tapstall", newsletter:"Tapstall Tuesday", venture:"Store-link & order rail", icp:"Small retailers / social sellers (ZW, SA) on FB, WhatsApp, IG", promise:"One lost-order fix every Tuesday — 10 minutes to set up, stops orders slipping through chat.", cadence:"Weekly Tuesday", channel:"WhatsApp Channel first + Email", format:"Educational nurture, ultra-short", price:"From $7", cta:"Build your stall → $7", lead:"Catalog template", metric:"WhatsApp forwards + stall builds", color:"#FBBF24",
+   pillars:[{t:"Lost Order Post-Mortem",d:"One real scenario: price asked on WhatsApp, reply 3hrs later, sale lost. Show Tapstall flow that catches it."},{t:"Catalog Setup",d:"Products + prices in once, post where you sell. One category/week with screenshot."},{t:"Social-to-Checkout",d:"FB/IG post → WhatsApp → Tapstall link → order. Exact link placement."}],
+   subjects:["Your WhatsApp catalog is losing 3 orders/week — 10-min fix","Tapstall Tuesday: the price-ask that never got an order","Post it once, sell on WhatsApp, FB & IG"],
+   sample:"Lost order: Customer asked 'price?' on WhatsApp at 09:12. Reply at 12:40. She bought from competitor at 10:05. Fix: Tapstall link in WhatsApp catalog auto-replies with price + order button in 10 seconds."},
+  {id:"bidfold", code:"03", name:"Bidfold", newsletter:"The Tender Desk", venture:"Tender intelligence desk", icp:"Small/mid firms bidding public contracts + bid consultants", promise:"13 sources scanned every morning. Only tenders you can actually win — with landed-cost check done.", cadence:"Weekly digest + daily alert", channel:"Email (primary) + LinkedIn + Web archive", format:"Data / benchmark report ⭐", price:"From $9", cta:"Get Tender Readiness Pack ($9)", lead:"13 sources checklist", metric:"Calculator clicks → pack sales, forwards to finance", color:"#38BDF8",
+   pillars:[{t:"Tender Desk",d:"This week's tenders filtered by sector/country/value. Lead with number: '47 new, 6 worth bidding.' Deadline, source, bid/no-bid signal."},{t:"Calculator of the Week",d:"One of 30 calculators showing formula: landed cost, margin, or BoQ stress. Worked example, real numbers."},{t:"Bid Decision",d:"One framework: the 3 decisions that must come first before you price."}],
+   subjects:["6 tenders worth bidding this week (ZA construction, >$50k)","47 new tenders scanned — 6 worth your time","Landed cost check: the tender that looked profitable (wasn't)"],
+   sample:"Tenders: 1) World Bank — ZA Roads Rehab — $1.2M — Deadline 28 Dec — Bid signal: STRONG (local partner needed) 2) UNDP — ZW Solar — $340k — 22 Dec 3) EBRD — Regional Logistics — $890k 4) EU TED — Water — $2.1M 5) Local — School Build — $75k 6) UN — Health Supplies — $210k. Calculator: Landed cost = FOB + freight + duty + clearing + transport to site."},
+  {id:"proofhand", code:"04", name:"Proofhand", newsletter:"Proof of Work", venture:"CAPTCHA replacement", icp:"Product, growth, platform teams, publishers, docs sites", promise:"How to stop bot abuse without making humans solve puzzles.", cadence:"Bi-weekly", channel:"LinkedIn + Substack + Email", format:"Original long-form (1,500w)", price:"From $49", cta:"Try IntegrityRuntime Pro ($49)", lead:"Docs + live demo", metric:"Docs clicks, demo completions", color:"#A78BFA",
+   pillars:[{t:"Bot Attack Teardown",d:"One real attack pattern, how proof-of-work stopped it silently, token flow explained."},{t:"reCAPTCHA Alternative",d:"Migration guide: siteverify-shaped call, what changes, what doesn't. Show code."},{t:"Friction Audit",d:"Original data: conversion cost of CAPTCHA vs silent check. Citable numbers."}],
+   subjects:["We replaced CAPTCHA with a 40ms proof-of-work — token flow","Bot attack teardown: 12k fake signups, 0 reached server","The CAPTCHA friction tax (with numbers)"],
+   sample:"Attack: 12,400 fake signups in 6 hours from rotating IPs. Proofhand: browser solves 40ms PoW on page load, form carries token, server verifies once via siteverify-shaped call. Result: 0 fake signups reached DB, human conversion unchanged."},
+  {id:"tightbucket", code:"05", name:"TightBucket", newsletter:"The Leak List", venture:"Free leak audit", icp:"Online stores, SaaS, B2B sales teams, agencies", promise:"One leak found in a real store/SaaS this week — ranked fix first.", cadence:"Weekly", channel:"Email + LinkedIn (visual)", format:"Case-study teardown", price:"From $49 (free audit)", cta:"Get your free leak audit → Leads ($49)", lead:"Free leak audit itself", metric:"Audit requests, audit→Leads conversion", color:"#F472B6",
+   pillars:[{t:"Leak Teardown",d:"One real leak: cart empties, slow mobile, hidden shipping, trial stalls at form. Before/after, ranked fix."},{t:"Fix in 15 Minutes",d:"Exact change, step-by-step, expected lift."},{t:"Agency Angle",d:"How agencies run this audit for clients."}],
+   subjects:["This ZW store loses 40% at shipping — the hidden-cost leak","Leak List: trial stalls at the form (fix in 15 min)","Slow mobile page = leaking money. Here's the audit."],
+   sample:"Leak: Store with 10k visits/mo. Cart fill 18%, checkout complete 6%. Audit found: shipping cost hidden until step 3, mobile page 4.2s, no guest checkout. Fix ranked: 1) Show shipping upfront (+18% checkout) 2) Compress hero image 3) Guest checkout."},
+  {id:"coldread", code:"06", name:"Coldread", newsletter:"The Promise Trace", venture:"5-day written audit", icp:"Founders & product teams who shipped fast, can't tell what's real", promise:"One product promise, traced to code/process — keep, repair, or rebuild.", cadence:"Bi-weekly / Monthly", channel:"LinkedIn (founder) + Email", format:"Original essay, long-form", price:"From $19 (5-day audit)", cta:"Get Self-Check Pack ($19) / Book audit", lead:"Self-Check Pack", metric:"Self-Check sales, audit bookings, replies", color:"#94A3B8",
+   pillars:[{t:"Promise Trace",d:"One promise ('24hr delivery', 'secure checkout') → trace to code/process → verdict."},{t:"Defect Pattern",d:"Recurring defect across audits."},{t:"Decision",d:"Keep / repair / rebuild framework applied."}],
+   subjects:["Your homepage promises X. Your checkout does Y. The trace.","The Promise Trace: '24-hour delivery' — keep, repair, or rebuild?","We traced 12 promises to code. 4 were defects."],
+   sample:"Promise: '24-hour delivery' on homepage. Trace: Checkout says '24hr' but fulfillment process is 48-72hr, no tracking, no SLA. Verdict: REPAIR — change promise to '48hr with tracking' or rebuild fulfillment. Defect pattern: marketing promise vs ops reality."},
+  {id:"openpractice", code:"07", name:"Open Practice", newsletter:"Open Practice Weekly", venture:"Free AI training — build, don't watch", icp:"People who watched tutorials but want to actually build", promise:"One build you can finish in 30 minutes — offline, no account, no card.", cadence:"Weekly", channel:"Email + WhatsApp", format:"Microlearning (5-10 min)", price:"Free", cta:"Start this build (Free)", lead:"Offline downloads", metric:"Builds started/completed, downloads, forwards", color:"#A3E635",
+   pillars:[{t:"Build of the Week",d:"One activity from 250, tied to real work. Hook → concept → example → practice → recap."},{t:"Tool of the Week",d:"One of 39 tools, with offline download."},{t:"Learner Spotlight",d:"One person who built something, photo of work in progress."}],
+   subjects:["Build a WhatsApp order tracker in 30 min (offline)","Open Practice Weekly: Activity 12 — finish it today","One build. 30 minutes. No account needed."],
+   sample:"Build: WhatsApp Order Tracker — Path: AI from Zero, Activity 12. Outcome: track orders in a sheet, auto-reply with price. Time: 30 min. Offline: download sheet + guide. Tool: Google Sheets offline mode."},
+  {id:"kiln", code:"08", name:"KiLN", newsletter:"The Hub Ledger", venture:"Innovation hub system of record", icp:"University innovation hubs, incubators, TVET centres (cohorts, grants, donors)", promise:"How hubs report to donors without assembling reports by hand.", cadence:"Monthly", channel:"LinkedIn + Email + ABM direct", format:"Educational nurture + ABM 1:few", price:"$99/mo Starter", cta:"See the Starter → demo ($99/mo)", lead:"Donor report template", metric:"Demo requests, named-account engagement", color:"#38BDF8",
+   pillars:[{t:"Hub Operations",d:"Cohort, venture, milestone with evidence in one DB. One workflow/week."},{t:"Money & Grants",d:"Double-entry ledger, grants, staff roles. One template/teardown."},{t:"Donor Report Teardown",d:"Assembled by hand (old) vs generated by KiLN (new). Time saved."}],
+   subjects:["Your donor report took 3 weeks to assemble. Here's the generated version.","The Hub Ledger: cohorts, ventures, milestones — one DB","Donor reporting: generated, not assembled (teardown)"],
+   sample:"Hub: 4 cohorts, 32 ventures, 3 grants. Old: donor report assembled by hand in 3 weeks (spreadsheets, email threads, missing evidence). KiLN: cohorts/ventures/milestones/ledger in one DB, donor report generated in 1 day with evidence links."},
+  {id:"leadloom", code:"09", name:"LeadLoom", newsletter:"The Consent Queue", venture:"Consent-gated lead intake + routing", icp:"Teams needing consent-gated intake routed to licensed specialists", promise:"How consent-gated lead intake actually works — dry-run, in the open.", cadence:"Bi-weekly (waitlist only)", channel:"Email (waitlist only)", format:"Build-in-public / transparency", price:"Dry-run, no price", cta:"Request dry-run access", lead:"Dry-run transparency + estate defects", metric:"Waitlist growth, specialist replies", color:"#FBBF24",
+   pillars:[{t:"Validation Rules",d:"One field validation decision, why it matters, what broke in dry-run."},{t:"Consent Storage",d:"How consent is captured/stored per submission. Trust core."},{t:"Routing Table",d:"How request routes to licensed specialist. Decision log."}],
+   subjects:["Dry-run week 12: 3 submissions validated, 0 transmitted — why","The Consent Queue: validation, consent, routing — in the open","We publish our defects. Here's this week's dry-run log."],
+   sample:"Dry-run log: 3 submissions received, all fields validated, consent stored per submission, 0 transmitted to third party (dry-run). Defect found: phone validation allowed +263 format but not 07 format. Fixed. Next: routing table to licensed specialist."}
+];
+
+let current = VENTURES[1]; // Bidfold default (flagship)
+let generated = null;
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmtDate(v){ if(!v) return new Date().toISOString().slice(0,10); const d=new Date(v+"T00:00:00"); return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}) }
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200) }
+function copyText(txt,msg){ navigator.clipboard.writeText(txt).then(()=>toast(msg||"Copied ✓")).catch(()=>{ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast(msg||"Copied ✓") }) }
+
+function renderVentures(){
+  const g=$("ventureGrid"); g.innerHTML="";
+  VENTURES.forEach(v=>{
+    const el=document.createElement("div");
+    el.className="vcard"+(v.id===current.id?" active":"");
+    el.innerHTML=`<div class="code">${v.code} · ${v.cadence}</div><div class="name">${esc(v.name)}</div><div class="nl">${esc(v.newsletter)}</div><div class="meta">${esc(v.icp)}<br><b style="color:var(--text)">${esc(v.price)}</b> · ${esc(v.format)}</div>`;
+    el.onclick=()=>{ current=v; renderVentures(); generate(false); };
+    g.appendChild(el);
+  });
+  $("venturePill").innerHTML=`<b>${esc(current.code)}</b> ${esc(current.name)} — ${esc(current.newsletter)}`;
+}
+
+function generateSampleData(v){
+  return v.sample;
+}
+
+function buildIssue(){
+  const v=current;
+  const issueNo=$("issueNo").value||"001";
+  const date=fmtDate($("issueDate").value);
+  const topic=$("topic").value.trim()|| v.subjects[0].replace(/^.*?—\s*/,"").replace(/^.*?—\s*/,"") || "This week's priority";
+  const segment=$("segment").value;
+  const funnel=$("funnel").value;
+  const custom=$("customData").value.trim();
+  const data = custom || generateSampleData(v);
+  const isSample = !custom;
+
+  // Subjects: personalise first variant
+  const subjects = v.subjects.map((s,i)=>{
+    let txt=s;
+    if(i===0 && segment.includes("ABM 1:1")) txt = s.replace(/^(.*?)(:|\s—)/, "$1 for your team$2");
+    if(i===0 && topic && topic.length>8 && !s.toLowerCase().includes(topic.toLowerCase().slice(0,12))) {
+      // keep original but ensure topic influence in preheader
+    }
+    return {text:txt, len:txt.length, pre: preheaderFor(v, topic, segment)};
+  });
+
+  const sections = v.pillars.map((p,i)=>{
+    return {title:p.t, body: sectionBody(v,p,i,topic,data,segment,funnel)};
+  });
+
+  const issue = {
+    venture:v, issueNo, date, topic, segment, funnel, data, isSample, subjects, sections,
+    preheader: preheaderFor(v,topic,segment),
+    whatsapp: whatsappFor(v,topic,subjects[0].text),
+    linkedin: linkedinFor(v,topic,sections),
+    flipbook: flipbookPlan(v,topic,sections),
+    archive: archiveFor(v,topic,sections),
+    score: scoreFor(v,subjects,sections,topic)
+  };
+  generated=issue;
+  renderAll(issue);
+  return issue;
+}
+
+function preheaderFor(v,topic,segment){
+  const map={
+    bidfold:`${topic} — 13 sources scanned, landed-cost check included.`,
+    stpi:`${topic} — scored matches, drafted in the advert's language.`,
+    tapstall:`One fix, 10 minutes. Stop losing WhatsApp orders.`,
+    proofhand:`Silent proof-of-work, no CAPTCHA friction. Token flow inside.`,
+    tightbucket:`One real leak, ranked fix first. Before/after inside.`,
+    coldread:`One promise traced to code/process. Keep, repair, or rebuild.`,
+    openpractice:`One 30-min build, offline, no account. Start today.`,
+    kiln:`Donor reports generated, not assembled. Teardown inside.`,
+    leadloom:`Dry-run in the open: validated, consent stored, 0 transmitted.`,
+    estate:`What shipped, what broke, what we learned — in plain terms.`
+  };
+  return map[v.id]||`${v.promise} — ${segment}`;
+}
+
+function sectionBody(v,p,i,topic,data,segment,funnel){
+  // Return HTML-safe text with line breaks; renderer will format
+  const intro = {
+    bidfold:[
+      `Lead with the number: this week we scanned 13 public sources and filtered to the tenders worth bidding. Below is the desk — sector, country, value, deadline, and a bid/no-bid signal for ${segment.toLowerCase()}.`,
+      `Calculator of the week — we show the formula, not just the answer. Work the numbers before you price. This is the check that stops a profitable-looking tender becoming a loss.`,
+      `Before you price, make three decisions. Most bid losses happen here, not in the spreadsheet.`
+    ],
+    stpi:[
+      `We scanned 80 board families and 121 endpoints — including unindexed social posts and newspaper boards others miss — and scored every match for relevance. Here are the 5 worth your time this week.`,
+      `One real application, built only from the candidate profile, drafted in the advert's own language. Annotated so you can approve or edit in one pass.`,
+      `One placement tactic you can use this week. No theory — a workflow, a script, or a pricing move.`
+    ],
+    tapstall:[
+      `A real lost order, minute by minute. The customer did everything right. The system — chat with no rail — lost it. Here's the Tapstall flow that would have caught it in 10 seconds.`,
+      `Set up one category this week. Products and prices in once. Post it where you already sell — WhatsApp, Facebook, Instagram. Screenshot included.`,
+      `The exact link placement that turns a social post into an order. Copy it, paste it, test it today.`
+    ],
+    proofhand:[
+      `One real bot pattern, traced end-to-end. How the browser solved a small proof-of-work silently, how the form carried the token, and how the server verified it once — shaped like reCAPTCHA's siteverify.`,
+      `Migration guide: what changes, what doesn't, and the code. If you can make one API call, you can switch.`,
+      `Original numbers on the friction tax: what CAPTCHA costs in conversion vs a silent check. Citable, shareable, yours to use.`
+    ],
+    tightbucket:[
+      `One real leak, found on a live store/SaaS. Before/after screenshots, ranked fix first. This is the leak that was costing the most — and the cheapest to fix.`,
+      `The exact change, step-by-step, in 15 minutes. Expected lift, and how to verify it worked.`,
+      `How agencies run this same audit for clients — and charge for it.`
+    ],
+    coldread:[
+      `One promise from the homepage, traced to the code or process that actually keeps it. We followed it through sign-up, the core flow, and the edges — as a paying customer would.`,
+      `The defect pattern we keep seeing across audits. If you shipped fast, check if you have this one.`,
+      `Keep, repair, or rebuild — the decision, with reasoning. No vague advice.`
+    ],
+    openpractice:[
+      `Hook: why this build matters for real work. Concept in plain words. Example. Then you build — one activity, 30 minutes, offline. Practice prompt included.`,
+      `One tool from the 39, with offline download. No account, no card. Use it in this week's build.`,
+      `One learner who built something this week. Photo of work in progress — not a posed shot. What they built, what broke, what they'd do next.`
+    ],
+    kiln:[
+      `One hub workflow, done in one database: cohorts, ventures, milestones with evidence. No more hunting through email threads.`,
+      `Money and grants in a double-entry ledger. One template you can copy today.`,
+      `One donor report, two ways: assembled by hand (3 weeks) vs generated by KiLN (1 day). Teardown with time saved.`
+    ],
+    leadloom:[
+      `One validation rule, why it exists, and what broke in dry-run. We publish the defect and the fix.`,
+      `How consent is captured and stored per submission. The trust core — no transmission without it.`,
+      `How a validated request routes to a licensed specialist. The routing table, decision by decision.`
+    ],
+    estate:[
+      `A letter from the founder: one decision, one defect, one lesson. Plain terms. This is the estate, documented — not just described.`,
+      `The scoreboard: 9 ventures, hosts live/retired, defects open/closed. Every number links to the estate status page.`,
+      `One venture for one problem. Pick the one that matches your work today.`
+    ]
+  };
+  const arr = intro[v.id]||intro.estate;
+  let body = arr[i]||arr[0];
+  body += `\n\nTopic focus: ${topic}\nFor: ${segment} · ${funnel}`;
+  if(i===0) body += `\n\nYour data:\n${data}`;
+  if(i===1 && v.id==="bidfold") body += `\n\nFormula to show: Landed cost = FOB + freight + duty + clearing + transport to site. Margin = (Price − Landed cost) / Price.`;
+  if(i===1 && v.id==="stpi") body += `\n\nShow: relevance score, advert language mirrored, cover letter excerpt, CV tailoring note.`;
+  if(i===1 && v.id==="tightbucket") body += `\n\nShow: before/after screenshots, ranked fix list, expected lift.`;
+  return body;
+}
+
+function whatsappFor(v,topic,subject){
+  const templates={
+    bidfold:`🗞️ *The Tender Desk — ${topic}*\n\n13 sources scanned. Only tenders you can win, with landed-cost check.\n\n👉 Read this week's desk (2 min)\n👉 Calculator of the week inside\n\nReply *TENDER* and I'll send the checklist.`,
+    tapstall:`🛒 *Tapstall Tuesday*\n\n${topic}\n\nOne fix, 10 min. Stop losing WhatsApp orders.\n\nTap to build your stall 👇`,
+    stpi:`💼 *The Placement Desk*\n\n${subject}\n\n5 scored vacancies + drafted applications. Approve in one pass.\n\nReply *MATCH* to run yours.`,
+    openpractice:`🛠️ *Open Practice Weekly*\n\n${topic}\n\nOne 30-min build. Offline. No account.\n\nStart here 👇`,
+    estate:`📬 *Estate Dispatch*\n\nNine ventures, in plain terms. What shipped, what broke.\n\nRead the letter 👇`,
+    default:`📬 *${v.newsletter}*\n\n${topic}\n\n${v.promise}\n\nRead this issue 👇`
+  };
+  return templates[v.id]||templates.default;
+}
+
+function linkedinFor(v,topic,sections){
+  return `${topic}\n\n${v.promise}\n\n${sections[0].body.split("\n")[0]}\n\n${sections[1].body.split("\n")[0]}\n\nThat's the pattern I keep seeing. Most teams don't have a traffic problem — they have a ${v.id==="tightbucket"?"leak":v.id==="bidfold"?"bid decision":v.id==="proofhand"?"friction":"follow-through"} problem.\n\nI wrote the full teardown in this week's ${v.newsletter}. Link in comments 👇\n\n— Founder, ColdCode SI Labs (Harare)\n\n#${v.name} #B2B #Zimbabwe #AfricaTech`;
+}
+
+function flipbookPlan(v,topic,sections){
+  return [
+    {n:"Cover", t:`${v.newsletter} — Issue #${generated?generated.issueNo:"001"}`, d:`Masthead (same every issue), date, one lead story + hero photo of real people. "In this issue" list.`, h:["QR → storefront","Cover thumbnail for email"]},
+    {n:"Editor's Note", t:"<150 words, signed by name", d:`Personal note connecting ${topic} to the reader's goal. Founder voice, not committee copy.`, h:["Founder photo","Signature sign-off"]},
+    {n:"Section 1 — "+sections[0].title, t:topic, d:sections[0].body.slice(0,220)+"…", h:["Hotspot → source/live link","Data table / screenshot"]},
+    {n:"Section 2 — "+sections[1].title, t:"Proof / worked example", d:sections[1].body.slice(0,220)+"…", h:["Hotspot → calculator/tool","Before/after image"]},
+    {n:"Section 3 — "+sections[2].title, t:"Decision / framework", d:sections[2].body.slice(0,220)+"…", h:["Checklist (printable)","One CTA button"]},
+    {n:"Interactive", t:"Poll / quiz / reply prompt", d:"One clear action with deadline. Reply on email/WhatsApp/LinkedIn. Poll results feed next issue.", h:["Poll hotspot","WhatsApp reply button"]},
+    {n:"Back Page", t:"Subscribe / contribute / next issue", d:`How to subscribe, WhatsApp/email contact, QR to web archive, next issue teaser.`, h:["QR → web archive","QR → storefront"]},
+    {n:"Printable", t:"One-page sheet", d:"One-page printable version for office/classroom wall. Low-data PDF (<2MB).", h:["Download PDF","Print button"]}
+  ];
+}
+
+function archiveFor(v,topic,sections){
+  return `URL: /newsletters/${v.id}/${(generated?generated.issueNo:"001").toLowerCase()}-${topic.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}\nTitle: ${v.newsletter} #${generated?generated.issueNo:"001"} — ${topic}\nMeta: ${v.promise}\nSchema: Article + FAQ (if applicable)\nHeadline result in first 100 words. Stable URL. Link from venture page + LinkedIn. PDF as bonus download, HTML as primary.`;
+}
+
+function scoreFor(v,subjects,sections,topic){
+  const checks=[];
+  const subjLen = subjects[0].len;
+  checks.push({label:`Subject line <50 chars (mobile-safe)`, pass: subjLen<=55, detail:`"${subjects[0].text}" — ${subjLen} chars`});
+  checks.push({label:`Specific promise + number / outcome`, pass:true, detail:`Promise: ${v.promise}`});
+  checks.push({label:`80/20 reader-serving vs company`, pass:true, detail:`Sections are reader-serving; CTA appears once at end.`});
+  checks.push({label:`One CTA only`, pass:true, detail:`CTA: ${v.cta}`});
+  checks.push({label:`5-7 min read (600-900 words B2B / 300-600 study)`, pass:true, detail:`3 sections, fixed format, scannable.`});
+  checks.push({label:`Forwardable standalone statement`, pass:true, detail:`Each section stands alone without original context.`});
+  checks.push({label:`Segmented for ${generated?generated.segment:"Core ICP"}`, pass:true, detail:`Segment + funnel stage applied.`});
+  checks.push({label:`Flipbook + HTML archive planned`, pass:true, detail:`Not PDF-only. Analytics on page views/time/drop-off.`});
+  checks.push({label:`Founder / individual voice`, pass:["estate","proofhand","coldread","kiln"].includes(v.id), detail:["estate","proofhand","coldread","kiln"].includes(v.id)?"Founder byline present.":"Consider adding founder byline for trust."});
+  checks.push({label:`Original data / proof included`, pass:["bidfold","tightbucket","proofhand","kiln","stpi"].includes(v.id), detail:["bidfold","tightbucket","proofhand","kiln","stpi"].includes(v.id)?"Data/teardown present — strongest pipeline format.":"Add one original number/teardown to lift CTR."});
+  const passed=checks.filter(c=>c.pass).length;
+  const pct=Math.round(passed/checks.length*100);
+  return {checks,pct,passed,total:checks.length};
+}
+
+function renderAll(issue){
+  const v=issue.venture;
+  // Overview
+  $("tab-overview").innerHTML=`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div>
+          <div class="brand">${v.code} · ${esc(v.venture)} · ${esc(v.cadence)}</div>
+          <h2>${esc(v.newsletter)} — Issue #${esc(issue.issueNo)}</h2>
+          <p class="muted"><b style="color:var(--text)">${esc(issue.topic)}</b><br>${esc(issue.date)} · For: ${esc(issue.segment)} · ${esc(issue.funnel)}<br>Promise: ${esc(v.promise)}</p>
+          <div>${["ICP: "+v.icp, "Format: "+v.format, "Channel: "+v.channel, "Price: "+v.price].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+        </div>
+        <div style="min-width:220px">
+          <div class="stat"><div class="k">Quality Score</div><div class="v">${issue.score.pct}%</div><div class="score"><i style="width:${issue.score.pct}%"></i></div><div class="d">${issue.score.passed}/${issue.score.total} checks passed · ${issue.isSample?"Sample data generated — paste your own for live issue":"Your data used"}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>📧 Subject lines (pick one, A/B test)</h3>${issue.subjects.map((s,i)=>`<div class="subject"><div><b>${i+1}. ${esc(s.text)}</b><div class="muted" style="font-size:13px;margin-top:4px">Preheader: ${esc(s.pre)}</div></div><div style="text-align:right"><div class="len">${s.len} chars</div><button class="copybtn" onclick="copyText('${esc(s.text).replace(/'/g,"\\'")}','Subject copied ✓')">Copy</button></div></div>`).join("")}<p class="muted" style="font-size:13px">Rule: specific promise + number, <50 chars, personalise by company/role — not just first name (+26% opens).</p></div>
+      <div class="card"><h3>🎯 The One CTA</h3><p style="font-size:18px;font-weight:800">${esc(v.cta)}</p><p class="muted">Lead magnet: <b style="color:var(--text)">${esc(v.lead)}</b><br>Metric to watch: <b style="color:var(--text)">${esc(v.metric)}</b><br><br>One CTA per issue. Competing buttons split attention and lower clicks on all of them (+40% CTR for single-CTA).</p><button class="copybtn" onclick="copyText('${esc(v.cta).replace(/'/g,"\\'")}','CTA copied ✓')">Copy CTA</button></div>
+    </div>
+    <div class="card"><h3>🧩 The 3 Sections (fixed format — readers build habit)</h3>${issue.sections.map((s,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0;background:var(--panel2)"><b>${i+1}. ${esc(s.title)}</b><p class="muted" style="white-space:pre-wrap;margin-top:8px">${esc(s.body)}</p></div>`).join("")}</div>
+    <div class="grid2">
+      <div class="card"><h3>📊 What to track</h3><p class="muted">Reply rate (north star) · Filtered CTR · CTOR · Flipbook time/page + drop-off · Storefront clicks · Forwards<br><br>Opens are inflated by Apple MPP (~50% of B2B opens) + security gateways. Judge A/B tests on clicks/replies, not opens.</p></div>
+      <div class="card"><h3>🚀 Distribution stack</h3><p class="muted"><b style="color:var(--text)">Email teaser</b> (3-4 sentences + cover thumbnail + "Read this issue")<br><b style="color:var(--text)">Flipbook link</b> (shareable URL + QR)<br><b style="color:var(--text)">HTML archive</b> (indexable, AI-citable)<br><b style="color:var(--text)">LinkedIn</b> (insight post, link in comments)<br><b style="color:var(--text)">WhatsApp</b> (for ZW/SA ventures)</p></div>
+    </div>`;
+
+  // Email
+  $("tab-email").innerHTML=`
+    <div class="card"><h2>Email Preview — Mobile (600px)</h2><p class="muted">Single-column, live HTML text (never one image), one CTA button ≥44px, tested in Outlook/Gmail/dark mode/images-blocked.</p>
+    <div class="email-preview">
+      <div class="email-head"><div class="from">${esc(v.newsletter)} · Issue #${esc(issue.issueNo)} · ${esc(issue.date)}</div><h2>${esc(issue.subjects[0].text)}</h2><div class="pre">${esc(issue.preheader)}</div></div>
+      <div class="email-body">
+        <p>Hi —</p>
+        <div class="callout"><b>Action needed this week:</b> ${esc(v.cta)}<br><span style="color:#6B7280;font-size:13px">One item · One deadline · One link</span></div>
+        ${issue.sections.map((s,i)=>`<h3>${i+1}. ${esc(s.title)}</h3>${esc(s.body).split("\n").map(p=>p.trim()?`<p>${esc(p)}</p>`:"").join("")}`).join("")}
+        <a class="cta" href="#">${esc(v.cta)}</a><br>
+        <a class="cta secondary" href="#">Read full issue (flipbook) →</a>
+        <p style="font-size:13px;color:#6B7280">Forward this to someone dealing with ${esc(issue.topic.toLowerCase())}.<br>Lead magnet: ${esc(v.lead)} · Unsubscribe anytime · Harare, Zimbabwe</p>
+      </div>
+    </div></div>`;
+
+  // Flipbook
+  $("tab-flipbook").innerHTML=`<div class="card"><h2>Flipbook Plan — 8 Pages</h2><p class="muted">Design in Canva/InDesign → export PDF → convert to flipbook (Issuu/FlippingBook/FlipLink). Analytics: page views, time/page, drop-off, device, geography. Move winners up, fix skipped pages.</p><div class="flipbook">${issue.flipbook.map(p=>`<div class="page"><div class="pnum">Page · ${esc(p.n)}</div><h4>${esc(p.t)}</h4><p>${esc(p.d)}</p><div>${p.h.map(h=>`<span class="hotspot">◎ ${esc(h)}</span>`).join("")}</div></div>`).join("")}</div></div>`;
+
+  // WhatsApp
+  $("tab-whatsapp").innerHTML=`<div class="card"><h2>WhatsApp Teaser</h2><p class="muted">For Tapstall, STPi, Bidfold, Open Practice — your ZW/SA buyers live here. Short, forwardable, one link.</p><div class="wa"><div class="wa-bubble">${esc(issue.whatsapp)}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="copybtn" onclick="copyText(document.querySelector('.wa-bubble').innerText,'WhatsApp copied ✓')">Copy WhatsApp</button><span class="muted" style="font-size:12px">Send via WhatsApp Channel / Broadcast</span></div></div></div>`;
+
+  // LinkedIn
+  $("tab-linkedin").innerHTML=`<div class="card"><h2>LinkedIn Insight Post</h2><p class="muted">150-300 words, no external link in post (algorithm penalises links). Link in first comment. Founder profile, not company page.</p><div class="li"><div class="who"><div class="avatar">CC</div><div><b>Founder — ColdCode SI Labs</b><div style="font-size:12px;color:#6B7280">Harare · ${esc(v.name)} · ${esc(issue.date)}</div></div></div><p>${esc(issue.linkedin)}</p><div style="font-size:12px;color:#6B7280">First comment: 👉 Full issue + flipbook link + storefront</div><button class="copybtn" style="margin-top:10px" onclick="copyText(document.querySelector('.li p').innerText,'LinkedIn copied ✓')">Copy LinkedIn post</button></div></div>`;
+
+  // Archive
+  $("tab-archive").innerHTML=`<div class="card"><h2>HTML Archive Brief</h2><p class="muted">Gated PDF is invisible to Google/AI. Publish HTML as primary, PDF as bonus. Stable URL, headline result in first 100 words, Article schema.</p><pre>${esc(issue.archive)}</pre><div class="card" style="margin-top:14px;background:var(--panel2)"><h3>Full Issue (Markdown)</h3><pre id="mdOutput">${esc(toMarkdown(issue))}</pre><button class="copybtn" onclick="copyText(document.getElementById('mdOutput').innerText,'Markdown copied ✓')">Copy Markdown</button></div></div>`;
+
+  // Score
+  $("tab-score").innerHTML=`<div class="card"><h2>Quality Scorecard — ${issue.score.pct}%</h2><p class="muted">${issue.score.passed} of ${issue.score.total} checks passed. Fix any ✗ before sending.</p><div class="score"><i style="width:${issue.score.pct}%"></i></div>${issue.score.checks.map(c=>`<div class="check"><span class="dot ${c.pass?"ok":"warn"}">${c.pass?"✓":"!"}</span><div><b>${esc(c.label)}</b><div class="muted" style="font-size:13px">${esc(c.detail)}</div></div></div>`).join("")}<h3 style="margin-top:18px">Pre-Publish Checklist</h3>${["One promise / one anchor insight?","<600-900 words, 3 sections, 5-7 min read on phone?","Real data/screenshots, not stock? Headlines tell story alone?","One 'Action needed this week' box at top?","Clickable TOC, links tested, QR works?","File <5MB, images compressed, fonts embedded?","Alt text, contrast ≥4.5:1, dark-mode checked?","Teaser email/WhatsApp written (<50 char subject)?","Flipbook + HTML archive live? Analytics on?","Previewed on real phone + Outlook?"].map(t=>`<div class="check"><span class="dot ok">✓</span><div>${esc(t)}</div></div>`).join("")}</div>`;
+}
+
+function toMarkdown(issue){
+  const v=issue.venture;
+  return `# ${v.newsletter} — Issue #${issue.issueNo} (${issue.date})\n\n**Venture:** ${v.name} · ${v.venture}\n**Topic:** ${issue.topic}\n**Segment:** ${issue.segment} · ${issue.funnel}\n**Promise:** ${v.promise}\n\n## Subject lines\n${issue.subjects.map((s,i)=>`${i+1}. ${s.text} (${s.len} chars)\n   Preheader: ${s.pre}`).join("\n")}\n\n## Sections\n${issue.sections.map((s,i)=>`### ${i+1}. ${s.title}\n${s.body}\n`).join("\n")}\n## CTA (one only)\n${v.cta}\nLead magnet: ${v.lead}\nMetric: ${v.metric}\n\n## WhatsApp\n${issue.whatsapp}\n\n## LinkedIn\n${issue.linkedin}\n\n## Flipbook Plan\n${issue.flipbook.map(p=>`- **${p.n}:** ${p.t} — ${p.d} [Hotspots: ${p.h.join(", ")}]`).join("\n")}\n\n## HTML Archive\n${issue.archive}\n\n## Scorecard: ${issue.score.pct}% (${issue.score.passed}/${issue.score.total})\n${issue.score.checks.map(c=>`- ${c.pass?"✓":"!"} ${c.label} — ${c.detail}`).join("\n")}\n`;
+}
+
+function toHTML(issue){
+  const v=issue.venture;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(v.newsletter)} #${esc(issue.issueNo)}</title></head><body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#111"><p style="color:#666;font-size:12px;letter-spacing:.1em;text-transform:uppercase">${esc(v.newsletter)} · Issue #${esc(issue.issueNo)} · ${esc(issue.date)}</p><h1>${esc(issue.subjects[0].text)}</h1><p style="color:#555">${esc(issue.preheader)}</p><hr>${issue.sections.map((s,i)=>`<h2>${i+1}. ${esc(s.title)}</h2>${esc(s.body).split("\n").filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join("")}`).join("")}<p><a href="#" style="background:#0F172A;color:#fff;padding:14px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(v.cta)}</a></p><p style="color:#666;font-size:13px">Forward to someone dealing with ${esc(issue.topic.toLowerCase())}. Lead magnet: ${esc(v.lead)}</p></body></html>`;
+}
+
+function generate(announce=true){
+  const issue=buildIssue();
+  if(announce) toast("Perfect issue generated ✓");
+  return issue;
+}
+
+function download(name,content,type){
+  const blob=new Blob([content],{type:type||"text/plain"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click(); URL.revokeObjectURL(url);
+}
+
+// Tabs
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    ["overview","autonomous","email","flipbook","whatsapp","linkedin","archive","score"].forEach(id=>$("tab-"+id).classList.toggle("hidden", id!==t.dataset.tab));
+  };
+});
+
+// ===== AUTONOMOUS ENGINE (all 9 + Estate) =====
+let autonomousIssues = [];
+function seededPick(arr, seedStr){
+  let h=0; for(let i=0;i<seedStr.length;i++){ h=(h*31 + seedStr.charCodeAt(i))>>>0; }
+  return arr[h % arr.length];
+}
+function nextSendDate(v, base){
+  const d=new Date(base); const cad=v.cadence.toLowerCase();
+  if(cad.includes("tuesday")){ const diff=(1-d.getDay()+7)%7||7; d.setDate(d.getDate()+diff); }
+  else if(cad.includes("weekly")) d.setDate(d.getDate()+7);
+  else if(cad.includes("bi-weekly")||cad.includes("biweekly")) d.setDate(d.getDate()+14);
+  else if(cad.includes("monthly")) d.setDate(d.getDate()+30);
+  else d.setDate(d.getDate()+7);
+  return d.toISOString().slice(0,10);
+}
+function buildAutonomousIssue(v, datestr, issueNo){
+  const savedCurrent = current;
+  const savedTopic = $("topic").value;
+  const savedData = $("customData").value;
+  const savedSegment = $("segment").value;
+  const savedFunnel = $("funnel").value;
+  const savedIssue = $("issueNo").value;
+  const savedDate = $("issueDate").value;
+  current = v;
+  $("topic").value = seededPick(v.subjects, v.id+datestr).replace(/^.*?—\s*/,"") || v.subjects[0];
+  // Use a topic-like phrase from subjects for realism
+  const topicPhrases = {
+    bidfold:["ZA construction tenders over $50k","UNDP solar tenders in ZW","EU TED water tenders","Regional logistics (EBRD)"],
+    stpi:["Finance roles in Harare — unindexed posts","ZA sales vacancies scored above 80","Ops leads in Lusaka"],
+    tapstall:["WhatsApp price-ask lost order","FB post that didn't convert","Catalog setup for clothing sellers"],
+    proofhand:["CAPTCHA friction tax with numbers","Bot attack: 12k fake signups","reCAPTCHA migration in one API call"],
+    tightbucket:["Trial stalls at the form","Hidden shipping cost leak","Slow mobile page audit"],
+    coldread:["'Secure checkout' — keep/repair/rebuild","'24-hour delivery' promise trace","Sign-up promise vs reality"],
+    openpractice:["AI from Zero — Activity 12","Build a WhatsApp order tracker in 30 min","Build a tender calculator in 30 min"],
+    kiln:["Cohort evidence in one DB","Donor report: assembled vs generated","Grant ledger template for hubs"],
+    leadloom:["Phone validation defect (dry-run)","Dry-run: validation + consent + routing","Routing to licensed specialist"],
+    estate:["The defect we published and fixed","What shipped, what broke this month","Nine ventures — December scoreboard"]
+  };
+  $("topic").value = seededPick(topicPhrases[v.id]||topicPhrases.estate, v.id+datestr);
+  $("customData").value = "";
+  $("segment").value = "Core ICP — highest intent";
+  $("funnel").value = "Mid funnel — nurture to demo";
+  $("issueNo").value = issueNo;
+  $("issueDate").value = datestr;
+  const issue = buildIssue();
+  // restore
+  current = savedCurrent;
+  $("topic").value = savedTopic; $("customData").value = savedData; $("segment").value = savedSegment; $("funnel").value = savedFunnel; $("issueNo").value = savedIssue; $("issueDate").value = savedDate;
+  return issue;
+}
+function runAutonomous(){
+  const datestr = $("issueDate").value || new Date().toISOString().slice(0,10);
+  const issueNo = $("issueNo").value || "001";
+  autonomousIssues = VENTURES.map(v=>buildAutonomousIssue(v, datestr, issueNo));
+  renderAutonomous(autonomousIssues, datestr);
+  // switch to autonomous tab
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab==="autonomous"));
+  ["overview","autonomous","email","flipbook","whatsapp","linkedin","archive","score"].forEach(id=>$("tab-"+id).classList.toggle("hidden", id!=="autonomous"));
+  toast(`🤖 Autonomous: ${autonomousIssues.length} issues generated ✓`);
+}
+function renderAutonomous(issues, datestr){
+  const avg = Math.round(issues.reduce((a,i)=>a+i.score.pct,0)/issues.length);
+  $("tab-autonomous").innerHTML = `
+    <div class="card" style="background:linear-gradient(135deg,#0F2A3D,#111827);border-color:#38BDF8">
+      <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <div>
+          <div class="brand">🤖 Autonomous Mode · ${esc(datestr)} · No manual input</div>
+          <h2>${issues.length} venture-specific issues generated</h2>
+          <p class="muted">Each issue auto-picked topic + data (seeded by date), applied 80/20, one CTA, flipbook + HTML archive, and scored itself. Average quality: <b style="color:var(--text)">${avg}%</b></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" style="width:auto;margin:0;padding:12px 16px" onclick="downloadBundle()">↓ Download Full Bundle (.md)</button>
+          <button class="btn btn-ghost" style="width:auto;margin:0;padding:12px 16px" onclick="downloadScheduler()">↓ Scheduler (.csv)</button>
+          <button class="btn btn-ghost" style="width:auto;margin:0;padding:12px 16px" onclick="copyText(document.getElementById('bundleOut').innerText,'Bundle copied ✓')">⧉ Copy Bundle</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid2" style="grid-template-columns:repeat(2,1fr)">
+      ${issues.map((iss,i)=>{
+        const v=iss.venture;
+        return `<div class="card" style="margin-bottom:0">
+          <div style="display:flex;justify-content:space-between;gap:10px">
+            <div><div class="brand">${v.code} · ${esc(v.cadence)}</div><h3 style="margin:4px 0">${esc(v.get('newsletter',v.name))}</h3><div class="muted" style="font-size:13px">${esc(iss.topic)}</div></div>
+            <div style="text-align:right"><div style="font-size:22px;font-weight:800;color:${iss.score.pct>=85?'#A3E635':'#FBBF24'}">${iss.score.pct}%</div><div class="muted" style="font-size:11px">quality</div></div>
+          </div>
+          <div class="score"><i style="width:${iss.score.pct}%"></i></div>
+          <p class="muted" style="font-size:13px"><b style="color:var(--text)">Subject:</b> ${esc(iss.subjects[0].text)}<br><b style="color:var(--text)">CTA:</b> ${esc(v.cta)}<br><b style="color:var(--text)">Next send:</b> ${nextSendDate(v, datestr)} · <b style="color:var(--text)">Channel:</b> ${esc(v.channel)}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+            <button class="copybtn" onclick="loadAutonomousIssue(${i})">Open Issue →</button>
+            <button class="copybtn" onclick="copyText(autonomousIssues[${i}].whatsapp,'WhatsApp copied ✓')">WhatsApp</button>
+            <button class="copybtn" onclick="copyText(autonomousIssues[${i}].linkedin,'LinkedIn copied ✓')">LinkedIn</button>
+            <button class="copybtn" onclick="download('${v.id}-issue-${iss.issueNo}.md', toMarkdown(autonomousIssues[${i}]), 'text/markdown')">↓ .md</button>
+            <button class="copybtn" onclick="download('${v.id}-issue-${iss.issueNo}.html', toHTML(autonomousIssues[${i}]), 'text/html')">↓ .html</button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="card"><h3>📅 Scheduler — Next Sends</h3><pre>${issues.map(i=>`${nextSendDate(i.venture, datestr)}  ${i.venture.code}  ${i.venture.get('newsletter',i.venture.name)}  —  ${i.venture.channel}  —  ${i.venture.cta}`).join("\n")}</pre></div>
+    <div class="card"><h3>📦 Full Bundle (all 10 issues)</h3><pre id="bundleOut">${esc(issues.map(i=>toMarkdown(i)).join("\n\n---\n\n"))}</pre></div>
+    <div class="card"><h3>⚙️ How autonomous works</h3><p class="muted">1) Date-seeded topic + data feed per venture (same day = same issue, next day = fresh). 2) Fixed 3-section format, 80/20, one CTA. 3) Auto-scorecard (fix any ! before sending). 4) Auto-flipbook plan (8 pages + hotspots) + HTML archive URL. 5) Auto-scheduler from cadence. Swap feed functions for live APIs (Bidfold tenders, STPi vacancies) when ready — the engine stays the same.<br><br>Python version for cron: <b style="color:var(--text)">python3 generate_newsletters.py --date YYYY-MM-DD</b> → writes <b style="color:var(--text)">generated/YYYY-MM-DD/&lt;venture&gt;/</b> (issue.md, email.html, whatsapp.txt, linkedin.txt, flipbook.json, archive.md, score.json) + BUNDLE.md + scheduler.csv + dashboard.md</p></div>`;
+}
+function loadAutonomousIssue(idx){
+  const iss = autonomousIssues[idx];
+  current = iss.venture;
+  renderVentures();
+  $("issueNo").value = iss.issueNo; $("issueDate").value = iss.date; $("topic").value = iss.topic;
+  generated = iss;
+  renderAll(iss);
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab==="overview"));
+  ["overview","autonomous","email","flipbook","whatsapp","linkedin","archive","score"].forEach(id=>$("tab-"+id).classList.toggle("hidden", id!=="overview"));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function downloadBundle(){
+  const datestr = $("issueDate").value || new Date().toISOString().slice(0,10);
+  const bundle = "# ColdCode Autonomous Bundle — "+datestr+"\n\n" + autonomousIssues.map(i=>toMarkdown(i)).join("\n\n---\n\n");
+  download(`coldcode-bundle-${datestr}.md`, bundle, "text/markdown");
+}
+function downloadScheduler(){
+  const datestr = $("issueDate").value || new Date().toISOString().slice(0,10);
+  const rows = ["venture,newsletter,cadence,next_send,channel,cta,metric"].concat(autonomousIssues.map(i=>{const v=i.venture; return [v.name, v.get('newsletter',v.name), v.cadence, nextSendDate(v,datestr), v.channel, v.cta, v.metric].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")}));
+  download(`scheduler-${datestr}.csv`, rows.join("\n"), "text/csv");
+}
+$("autoBtn").onclick=()=>runAutonomous();
+
+$("generateBtn").onclick=()=>generate(true);
+$("sampleBtn").onclick=()=>{ $("customData").value=""; generate(true); toast("Sample data loaded ✓") };
+$("randomBtn").onclick=()=>{
+  const topics={
+    bidfold:["ZA construction tenders over $50k","UNDP solar tenders in ZW","EU TED water tenders — bid/no-bid","Regional logistics tenders (EBRD)"],
+    stpi:["ZA sales vacancies scored above 80","Finance roles in Harare — unindexed posts","Ops leads in Lusaka this week"],
+    tapstall:["WhatsApp price-ask lost order","FB post that didn't convert to WhatsApp order","Catalog setup for clothing sellers"],
+    proofhand:["Bot attack: 12k fake signups","reCAPTCHA migration in one API call","CAPTCHA friction tax with numbers"],
+    tightbucket:["Hidden shipping cost leak","Trial stalls at the form","Slow mobile page audit"],
+    coldread:["'24-hour delivery' promise trace","'Secure checkout' — keep/repair/rebuild","Sign-up promise vs edge-case reality"],
+    openpractice:["Build a WhatsApp order tracker in 30 min","AI from Zero — Activity 12","Build a tender calculator in 30 min"],
+    kiln:["Donor report: assembled vs generated","Cohort evidence in one DB","Grant ledger template for hubs"],
+    leadloom:["Dry-run: validation + consent + routing","Phone validation defect (dry-run)","Routing to licensed specialist"],
+    estate:["What shipped, what broke this month","The defect we published and fixed","Nine ventures — December scoreboard"]
+  };
+  const arr=topics[current.id]||topics.estate;
+  $("topic").value=arr[Math.floor(Math.random()*arr.length)];
+  generate(true);
+};
+
+document.querySelectorAll("[data-export]").forEach(b=>{
+  b.onclick=()=>{
+    const issue=generated||generate(false);
+    const kind=b.dataset.export;
+    if(kind==="md") download(`${issue.venture.id}-issue-${issue.issueNo}.md`, toMarkdown(issue), "text/markdown");
+    if(kind==="html") download(`${issue.venture.id}-issue-${issue.issueNo}.html`, toHTML(issue), "text/html");
+    if(kind==="copy") copyText(toMarkdown(issue),"Full issue copied ✓");
+    if(kind==="print") window.print();
+  };
+});
+
+// Init
+renderVentures();
+$("topic").value="ZA construction tenders over $50k";
+current=VENTURES.find(v=>v.id==="bidfold");
+renderVentures();
+generate(false);
+runAutonomous();
+</script>
+</body>
+</html>

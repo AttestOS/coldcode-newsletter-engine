@@ -1,0 +1,20 @@
+# Cloudflare Pages — ColdCode Newsletter Engine (NEW project on KiLN account)
+# Target per user: "new pages project on kiln" + "create new on kiln"
+# KiLN live hosts (from facts.json):
+#   Edge:   https://kiln.coldcode-si-labs.workers.dev/  (canonical)
+#   Mirror: https://kiln-store-aq9.pages.dev/  (also kiln-store.pages.dev in links)
+#   Control: https://kiln-control.kilnstudio.workers.dev/health
+# New Pages project: coldcode-newsletter (create in KiLN Cloudflare account)
+# Token scope (temp creds): Workers Scripts:Edit + Pages:Edit ONLY. 7-day TTL. Revoke after push.
+# Never commit tokens. GitHub Secrets: CF_API_TOKEN, CF_ACCOUNT_ID_KILN
+
+name = "coldcode-newsletter"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist/newsletter"
+
+[vars]
+ENGINE = "ColdCode Newsletter Engine (Live)"
+TARGET_VENTURE = "KiLN"
+FACTS_URL = "https://kiln.coldcode-si-labs.workers.dev/facts.json"
+ESTATE_URL = "https://coldcode-estate.pages.dev/estate/"
+PUBLISH_PATH = "/newsletter/"

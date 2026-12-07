@@ -1,0 +1,11 @@
+# Secrets — NEVER commit (portfolio Appendix A)
+.env
+.env.*
+*.key
+*.pem
+dist/cache/
+__pycache__/
+*.pyc
+node_modules/
+.wrangler/
+.dev.vars

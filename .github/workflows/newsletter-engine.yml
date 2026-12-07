@@ -1,0 +1,77 @@
+name: ColdCode Newsletter Engine (Live) — KiLN
+
+# Runs on GitHub, deploys to NEW Cloudflare Pages project on KiLN account.
+# Temp creds ONLY as GitHub Secrets (never in repo):
+#   CF_API_TOKEN (scoped: Workers Scripts:Edit + Pages:Edit ONLY, 7-day TTL)
+#   CF_ACCOUNT_ID_KILN (KiLN Cloudflare account ID — from vault cf-kiln)
+#   GH_TOKEN (fine-grained PAT, per-repo, 7-day TTL)
+#   KILN_API_URL / KILN_API_KEY, STPI_API_URL / STPI_API_KEY,
+#   TIGHTBUCKET_API_URL / TIGHTBUCKET_API_KEY (optional private APIs)
+#
+# Portfolio notes (2026-11-23):
+# - Open Practice + Tapstall GitHub tokens are DEAD (401) — mint by human, API cannot create PAT
+# - Deploy workflow previously built only, published nothing — this workflow reconnects it
+# - Build.py is NOT the v2 generator — do NOT run old rebuild (would republish retired branding)
+# - Invariant: generated and shipped, never edited in production
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # Daily 06:00 UTC — pulls live data each morning
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Issue date (YYYY-MM-DD)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull live data + generate (Bidfold 13, STPi 121, TightBucket audit, KiLN facts, Open Practice facts)
+        env:
+          KILN_API_URL: ${{ secrets.KILN_API_URL }}
+          KILN_API_KEY: ${{ secrets.KILN_API_KEY }}
+          STPI_API_URL: ${{ secrets.STPI_API_URL }}
+          STPI_API_KEY: ${{ secrets.STPI_API_KEY }}
+          TIGHTBUCKET_API_URL: ${{ secrets.TIGHTBUCKET_API_URL }}
+          TIGHTBUCKET_API_KEY: ${{ secrets.TIGHTBUCKET_API_KEY }}
+        run: |
+          python3 -m live.engine_live --date ${{ github.event.inputs.date || '' }} --out dist || python3 -m live.engine_live --out dist
+          ls -R dist | head -n 80
+      - name: Validate (facts invariant)
+        run: |
+          python3 -c "import json; d=json.load(open('dist/live-snapshot.json')); print('live OK:', list(d.keys())); assert 'bidfold' in d and 'kiln' in d"
+          test -f dist/newsletter/index.html && echo "Newsletter index OK"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-dist-${{ github.run_id }}
+          path: dist/
+      - name: Deploy to Cloudflare Pages (NEW project on KiLN)
+        if: ${{ secrets.CF_API_TOKEN != '' }}
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID_KILN }}
+        run: |
+          npm install -g wrangler@latest
+          # Create project if missing (idempotent), then deploy
+          wrangler pages project create coldcode-newsletter --production-branch=main || echo "project exists"
+          wrangler pages deploy dist/newsletter --project-name=coldcode-newsletter --commit-dirty=true
+          echo "Deployed: coldcode-newsletter.pages.dev/newsletter/"
+      - name: Commit bundle back to repo
+        run: |
+          git config user.name "ColdCode Engine (bot)"
+          git config user.email "engine@coldcode.local"
+          git add dist/ || true
+          git commit -m "🤖 Live newsletter bundle $(date -u +%F)" || echo "nothing to commit"
+          git push || echo "push skipped"
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
