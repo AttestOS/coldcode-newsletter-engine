@@ -40,10 +40,10 @@ dist/
 **Do NOT paste tokens in chat, email, or repo.** Use this secure path:
 
 ### 1. Mint scoped temp tokens (15 min)
-**Cloudflare (Open Practice account `3f249963e1d0ab789117f242cd85f175`):**
+**Cloudflare (KiLN account (vault cf-kiln — ID not in 2026-11-23 portfolio, KiLN is newer; get from Cloudflare dashboard)):**
 - Dashboard → My Profile → API Tokens → Create Token → Custom
 - Permissions: **Account → Workers Scripts: Edit** + **Account → Pages: Edit** ONLY. Nothing else.
-- Account Resources: Include → Open Practice account only
+- Account Resources: Include → KiLN account only
 - TTL: 7 days (temp). Copy once.
 
 **GitHub (Open Practice):**
@@ -54,7 +54,7 @@ dist/
 ### 2. Add as GitHub Secrets (never in repo)
 Repo → Settings → Secrets and variables → Actions → New repository secret:
 - `CF_API_TOKEN` = Cloudflare temp token
-- `CF_ACCOUNT_ID_OPENPRACTICE` = `3f249963e1d0ab789117f242cd85f175`
+- `CF_ACCOUNT_ID_KILN` = `3f249963e1d0ab789117f242cd85f175`
 - `GH_TOKEN` = GitHub fine-grained PAT
 - `STPI_API_URL` / `STPI_API_KEY` (optional, if STPi private API exists)
 - `TIGHTBUCKET_API_URL` / `TIGHTBUCKET_API_KEY` (optional)
@@ -69,7 +69,7 @@ git push -u origin main
 ```
 
 ### 4. Verify on Cloudflare
-After workflow runs: `https://open-practice-store.pages.dev/newsletter/` should show Open Practice Weekly Issue #001 (LIVE).
+After workflow runs: `https://coldcode-newsletter.pages.dev/newsletter/` should show Open Practice Weekly Issue #001 (LIVE).
 Edge worker `openpractice.open-practice.workers.dev` serves same directory (mirror + edge byte-identical per portfolio).
 
 ### 5. Revoke temp creds when done (portfolio rotation checklist)
