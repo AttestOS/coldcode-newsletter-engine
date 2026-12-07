@@ -15,8 +15,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 EMAIL = re.compile(r"^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$")
-KINDS = {"delivered", "bounce", "newsletter_consent", "unsubscribe", "suppressed", "complaint", "reply_stop"}
-STOP = {"bounce", "unsubscribe", "suppressed", "complaint", "reply_stop"}
+KINDS = {"smtp_accepted", "delivered", "bounce", "undeliverable", "unsubscribe", "suppressed", "complaint", "reply_stop"}
+STOP = {"bounce", "undeliverable", "unsubscribe", "suppressed", "complaint", "reply_stop"}
 
 
 def timestamp(value: object) -> datetime:
@@ -36,9 +36,9 @@ def select(records: list[dict], manifests: list[dict], now: datetime | None = No
     """Return private selected rows and aggregate counts, or fail on incomplete exports.
 
     Any known bounce or suppression for an address excludes it globally, even if
-    followed by a delivery/consent event. A provider 'accepted' event is not delivery.
-    Consent must be explicitly for this venture and newsletter. This is conservative
-    and cannot determine legal compliance independently of its inputs.
+    followed by a later SMTP acceptance. Acceptance is not proof of delivery.
+    The user requested selection based on sent mail, bounces and stop requests;
+    separate permission and legal requirements must be reviewed before sending.
     """
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None or max_export_age_days < 0:
@@ -51,7 +51,7 @@ def select(records: list[dict], manifests: list[dict], now: datetime | None = No
         venture = m.get("venture")
         if not isinstance(venture, str) or not venture.strip() or venture in enabled:
             raise ValueError("venture manifest missing or duplicated")
-        if not all(m.get(k) is True for k in ("delivery_history_complete", "consent_history_complete", "suppression_history_complete")):
+        if not all(m.get(k) is True for k in ("send_history_complete", "bounce_history_complete", "suppression_history_complete", "reply_history_complete")):
             raise ValueError("incomplete history: selection blocked")
         as_of = timestamp(m.get("exported_at"))
         if as_of > now or now - as_of > timedelta(days=max_export_age_days):
@@ -78,8 +78,6 @@ def select(records: list[dict], manifests: list[dict], now: datetime | None = No
             raise ValueError("event timestamp after export or current time")
         if not isinstance(e.get("evidence_ref"), str) or not e["evidence_ref"].strip():
             raise ValueError("event evidence reference required")
-        if kind == "newsletter_consent" and e.get("purpose") != "newsletter":
-            raise ValueError("consent is not explicitly for newsletters")
         if kind in STOP:
             globally_blocked.add(email)
         else:
@@ -90,13 +88,13 @@ def select(records: list[dict], manifests: list[dict], now: datetime | None = No
 
     chosen = []
     for (venture, email), row in sorted(seen.items()):
-        if email in globally_blocked or "delivered" not in row or "newsletter_consent" not in row:
+        if email in globally_blocked or not ("delivered" in row or "smtp_accepted" in row):
             continue
-        chosen.append({"venture": venture, "email": email,
-                       "delivery_observed_at": row["delivered"][0].isoformat(),
-                       "delivery_evidence_ref": row["delivered"][1],
-                       "consent_observed_at": row["newsletter_consent"][0].isoformat(),
-                       "consent_evidence_ref": row["newsletter_consent"][1]})
+        kind = "delivered" if "delivered" in row else "smtp_accepted"
+        chosen.append({"venture": venture, "email": email, "send_status": kind,
+                       "last_observed_at": row[kind][0].isoformat(),
+                       "evidence_ref": row[kind][1],
+                       "delivery_note": "No recorded bounce; SMTP acceptance is not delivery confirmation"})
     counts = {venture: sum(r["venture"] == venture for r in chosen) for venture in enabled}
     return chosen, {"eligible_per_venture": counts, "eligible_total": len(chosen),
                     "note": "Preview only; no messages sent. Eligibility depends on complete, accurate exports and legal review."}

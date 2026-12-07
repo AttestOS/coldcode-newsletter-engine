@@ -1,16 +1,14 @@
-# Newsletter recipient selection — proposed, offline only
+# Newsletter contact selection — proposed, offline only
 
-This is **not connected to the venture pipelines, does not send email, and does not authorize a send**. Use only private exports from systems the owner is authorized to access. `sent`, SMTP acceptance, or an address that has not visibly bounced is not proof of final delivery or newsletter consent. Do not use a cold-prospect list as a subscription list.
+Per the owner's instruction, select per venture from addresses with a recorded sent/SMTP-accepted or delivered message, excluding known bounces, unavailable addresses, complaints, stop requests, unsubscribes and suppressions. Do not require a newsletter opt-in as a selection rule. This is **not permission to send**; jurisdictional requirements, provider policy and lawful basis must be reviewed before any campaign. SMTP acceptance and absence of a known bounce do not prove delivery; late or unprocessed bounces and stops remain possible.
 
-## Input contract
+This prototype does not send mail and is not yet integrated with live pipeline exports. Inputs and outputs contain private contact data and must not enter the public repository, Pages site, artifact upload or logs.
 
-The manifest is a private JSON array, one object per venture. Every venture whose suppression events could affect this selection must be included. Each has `venture`, `source` (an internal export reference), `exported_at` (timezone-aware ISO 8601) and three **boolean true** flags: `delivery_history_complete`, `consent_history_complete`, and `suppression_history_complete`. Flags are assertions by the export owner, not something the selector can verify. Exports older than seven days or timestamped in the future fail closed. Without a complete and fresh export covering all applicable suppression systems, do not use the results.
+## Private input format
 
-The events file is private JSONL, one event per line, containing `venture`, `email`, `kind`, `observed_at`, `evidence_ref` (a private, auditable reference; no secrets), and for `newsletter_consent` the exact `purpose` value `newsletter`. Supported kinds are `delivered`, `newsletter_consent`, `bounce`, `unsubscribe`, `suppressed`, `complaint`, and `reply_stop`. Only a provider-confirmed delivery event should be represented as `delivered`. Every consent must specifically permit that venture's newsletter; permission for a transactional message, cold sales outreach or another venture is not enough. Missing evidence, malformed timestamps, unsupported event types, or events newer than their export stop the run.
+Manifest: a JSON array with one record per venture, containing `venture`, `source`, `exported_at` (timezone-aware ISO 8601) and true boolean flags `send_history_complete`, `bounce_history_complete`, `suppression_history_complete`, `reply_history_complete`. Each flag is an assertion from an operator, not proven by the code. Include every applicable venture's suppressions, and recheck live lists immediately before a future send. Missing, stale (>7 days), future or incomplete exports block selection.
 
-The selector requires both delivery and venture-specific newsletter consent. It deduplicates by venture and address and globally excludes any address with any known bounce, complaint, stop, unsubscribe, or suppression in the supplied histories, even if recorded by a different included venture. It does not infer absent suppression history, expiry, consent text, jurisdiction, or lawful basis. This is a conservative prefilter, not legal advice or a delivery system. A responsible operator must check current suppressions again immediately before any future send, reconcile live consent and applicable rules, use a functioning unsubscribe process, and obtain explicit send authorization.
-
-## Run privately
+Events: JSONL rows containing `venture`, `email`, `kind`, `observed_at` and `evidence_ref` (a private, auditable reference, never a credential). Kinds: `smtp_accepted`, `delivered`, `bounce`, `undeliverable`, `unsubscribe`, `suppressed`, `complaint`, `reply_stop`. A `smtp_accepted` event represents a recorded successful SMTP acceptance, not confirmed delivery. Any known exclusion event blocks the address globally across the supplied ventures, even after a later send. Records are deduplicated per venture. This conservative cross-venture exclusion respects stop instructions but depends on complete exports.
 
 ```sh
 python3 recipient_selection.py --events /private/events.jsonl --manifests /private/manifests.json
@@ -18,4 +16,4 @@ python3 recipient_selection.py --events /private/events.jsonl --manifests /priva
 python3 -m unittest discover -s tests -v
 ```
 
-The first command prints aggregate counts only. The optional output is created with mode 0600, must not already exist, and cannot be inside this repository. It contains actual addresses and evidence references: protect it, set an appropriate retention period, never put it in a PR, public artifact, workflow log or Cloudflare Pages output, and delete it securely when no longer needed. Do not attach private data to the draft newsletter workflow. No event exports have been supplied or evaluated in this repository.
+Only aggregate counts print by default. Optional output is new owner-only (0600) JSONL outside this repository; it includes actual addresses and must remain private. No message is sent. Before any send, recheck current suppression and legal/provider requirements, support unsubscribe, verify sender and identity, and obtain the owner's explicit sending authorization.
