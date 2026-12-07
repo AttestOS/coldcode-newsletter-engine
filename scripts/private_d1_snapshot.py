@@ -21,8 +21,7 @@ DOMAIN = re.compile(r'^[a-z0-9.-]+\.[a-z]{2,}$')
 VENTURE_IDS = {'stpi': 'stpi', 'deskos': 'bidfold', 'attestos': 'proofhand', 'tightbucket': 'tightbucket', 'mecha': 'coldread'}
 NEWSLETTERS = {'stpi': 'The Placement Desk', 'deskos': 'The Tender Desk',
                'attestos': 'Proof of Work', 'tightbucket': 'The Leak List', 'mecha': 'The Promise Trace'}
-# Mechanism Audit was Jacaranda-branded; its public page shares the Coldread
-# checkout and contact, but the legacy-brand mapping remains owner-reviewable.
+# Owner confirmed the legacy Jacaranda-branded Mechanism Audit was rebranded Coldread.
 # Every query only reads metadata, sent-mail records or suppression state.
 SOURCES = {
  'stpi': ('stpi-leads',
