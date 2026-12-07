@@ -52,7 +52,7 @@ def get_stpi_live(cache_path="dist/cache/stpi.json"):
             xml = fetch_text("https://za.indeed.com/rss?q=accountant&l=South+Africa&sort=date")
             root = ET.fromstring(xml)
             for item in root.findall(".//item")[:5]:
-                vacancies.append({"title":item.findtext("title",""),"company":item.findtext("dc:creator","") or "Indeed ZA","location":"ZA","score":85,"source":"Indeed ZA RSS","url":item.findtext("link","")})
+                vacancies.append({"title":item.findtext("title",""),"company":item.findtext("dc:creator","") or "Indeed ZA","location":"ZA","score":None,"source":"Indeed ZA RSS","url":item.findtext("link","")})
         except Exception as e:
             errors.append(f"Indeed RSS: {e}")
     result = {"fetched_at": datetime.now(timezone.utc).isoformat(), "vacancies": vacancies, "features": features, "markets": markets, "errors": errors, "endpoints_claimed": 121, "families_claimed": 80}
@@ -62,7 +62,8 @@ def get_stpi_live(cache_path="dist/cache/stpi.json"):
     except: pass
     if not vacancies:
         result["fallback"]=True
-        result["vacancies"]=[{"title":"Accountant — match 87% (example from facts)","company":"Acme (example)","location":"ZA/ZW/ZM","score":87,"source":"STPi facts.json","url":"https://stpi.whop.site"}]
+        result["vacancies"]=[]
+        result["note"]="No verified vacancies available; facts describe the product only."
     return result
 
 if __name__ == "__main__":

@@ -42,7 +42,7 @@ def get_bidfold_live(cache_path="dist/cache/bidfold.json"):
         projects = data.get("projects", {})
         for pid, p in list(projects.items())[:5]:
             tenders.append({
-                "source":"World Bank", "title":p.get("project_name",""), "country":",".join(p.get("countrycode",[])),
+                "source":"World Bank project (not a tender)", "title":p.get("project_name",""), "country":",".join(p.get("countrycode",[])),
                 "amount":p.get("totalamt",""), "deadline":p.get("closingdate",""), "url":p.get("url",""),
                 "signal":"STRONG" if "Zimbabwe" in str(p.get("countryname")) or "South Africa" in str(p.get("countryname")) else "MEDIUM"
             })
@@ -64,7 +64,7 @@ def get_bidfold_live(cache_path="dist/cache/bidfold.json"):
         features = [{"name":"Sources","detail":"13 public tender sources including World Bank, UN, UNDP, EBRD, EU TED"}]
         errors.append(f"facts.json: {e}")
     # Cache last good
-    result = {"fetched_at": datetime.now(timezone.utc).isoformat(), "tenders": tenders, "features": features, "errors": errors, "sources_checked": len(SOURCES)}
+    result = {"fetched_at": datetime.now(timezone.utc).isoformat(), "tenders": tenders, "features": features, "errors": errors, "sources_listed": len(SOURCES), "sources_attempted": 2}
     try:
         os.makedirs(os.path.dirname(cache_path), exist_ok=True)
         with open(cache_path,"w") as f: json.dump(result,f,indent=2)
@@ -75,7 +75,8 @@ def get_bidfold_live(cache_path="dist/cache/bidfold.json"):
             with open(cache_path) as f: cached=json.load(f); cached["fallback"]=True; return cached
         except:
             result["fallback"]=True
-            result["tenders"]=[{"source":"World Bank (facts)","title":"Open tenders for your regions — see live desk","country":"Africa","amount":"","deadline":"","url":"https://bidfold.whop.site","signal":"MEDIUM"}]
+            result["tenders"]=[]
+        result["note"]="No procurement notices verified. World Bank projects are not tender notices."
     return result
 
 if __name__ == "__main__":

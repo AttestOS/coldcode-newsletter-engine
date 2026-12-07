@@ -11,7 +11,7 @@ Env (temp creds — GitHub Secrets, NEVER in repo):
   CF_API_TOKEN, CF_ACCOUNT_ID_OPENPRACTICE, GH_TOKEN,
   STPI_API_URL, STPI_API_KEY, TIGHTBUCKET_API_URL, TIGHTBUCKET_API_KEY (optional, private APIs)
 """
-import argparse, csv, json, os, sys
+import argparse, csv, json, os, sys, html
 from datetime import date
 from pathlib import Path
 
@@ -38,7 +38,7 @@ VENTURES = ns["VENTURES"]
 
 def build_live_issue(v, datestr, live_data, issue_no="001"):
     # Pick topic from live data where possible
-    topic = v["topics"][0]
+    topic = "Source feed not connected; editorial review required"
     if v["id"] == "bidfold" and live_data.get("bidfold",{}).get("tenders"):
         t = live_data["bidfold"]["tenders"][0]
         topic = f"{t.get('source','')} — {t.get('title','')[:60]}"
@@ -49,10 +49,10 @@ def build_live_issue(v, datestr, live_data, issue_no="001"):
         leak = live_data["tightbucket"]["audits"][0].get("leaks",[{}])[0]
         topic = f"Live audit: {leak.get('type','')} — {leak.get('detail','')[:60]}"
     elif v["id"] == "openpractice":
-        topic = "AI from Zero — Activity 12 (live from facts.json: 20 paths, 250 activities, 39 tools)"
+        topic = "Open Practice public product facts — review before drafting"
     elif v["id"] == "kiln" and live_data.get("kiln",{}).get("features"):
         feats = live_data["kiln"]["features"]
-        topic = f"Hub Ledger (live): {feats[0]['name']} + {feats[3]['name']} — donor reports generated, not assembled"
+        topic = "KiLN public product facts — review before drafting"
     # Build sections with live data injected
     sections = []
     for i, pillar in enumerate(v["pillars"]):
@@ -60,20 +60,20 @@ def build_live_issue(v, datestr, live_data, issue_no="001"):
         if i == 0:
             body += f"Live data:\n{json.dumps(live_data.get(v['id'], {}), indent=2)[:3000]}\n"
         sections.append({"title": pillar, "body": body})
-    subjects = v["subjects"]
+    subjects = [f"{v.get('newsletter', v['name'])} — draft for review"]
     score_checks = [
         {"label":"Subject <55 chars","pass":len(subjects[0])<=55,"detail":subjects[0]},
-        {"label":"Live data pulled","pass":True,"detail":f"Feed: {v['id']} live"},
+        {"label":"Live data pulled","pass":bool(live_data.get(v["id"])),"detail":f"Feed: {v['id']} live"},
         {"label":"One CTA","pass":True,"detail":v["cta"]},
-        {"label":"80/20 reader-serving","pass":True,"detail":"Live data first, CTA once"},
+        {"label":"Editorial review required","pass":False,"detail":"Live data first, CTA once"},
     ]
     pct = round(sum(1 for c in score_checks if c["pass"])/len(score_checks)*100)
     return {"venture":v,"issue_no":issue_no,"date":datestr,"topic":topic,"sections":sections,"subjects":subjects,"score":{"pct":pct,"passed":sum(1 for c in score_checks if c['pass']),"total":len(score_checks),"checks":score_checks},"live":live_data.get(v["id"],{})}
 
 def to_md_live(issue):
     v = issue["venture"]
-    lines = [f"# {v.get('newsletter',v['name'])} — Issue #{issue['issue_no']} ({issue['date']}) [LIVE]",
-             f"**Venture:** {v['name']} · **Topic:** {issue['topic']} · **Promise:** {v['promise']}", "",
+    lines = [f"# {v.get('newsletter',v['name'])} — Issue #{issue['issue_no']} ({issue['date']}) [DRAFT — REVIEW REQUIRED]",
+             f"**Venture:** {v['name']} · **Topic:** {issue['topic']}", "",
              "## Subject lines"] + [f"{i+1}. {s}" for i,s in enumerate(issue["subjects"])] + ["", "## Sections (live data)"]
     for s in issue["sections"]:
         lines += [f"### {s['title']}", s["body"], ""]
@@ -82,12 +82,12 @@ def to_md_live(issue):
 
 def to_html_live(issue):
     v = issue["venture"]
-    secs = "".join(f"<h2>{s['title']}</h2><pre>{s['body'][:2000]}</pre>" for s in issue["sections"])
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>{v.get('newsletter',v['name'])} #{issue['issue_no']} [LIVE]</title></head>
+    secs = "".join(f"<h2>{html.escape(s['title'])}</h2><pre style='white-space:pre-wrap;overflow-wrap:anywhere'>{html.escape(s['body'][:2000])}</pre>" for s in issue["sections"])
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>{v.get('newsletter',v['name'])} #{issue['issue_no']} — Draft</title></head>
 <body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#111">
-<p style="color:#666;font-size:12px">{v.get('newsletter',v['name'])} · Issue #{issue['issue_no']} · {issue['date']} · LIVE DATA</p>
-<h1>{issue['subjects'][0]}</h1><p>{v['promise']}</p><hr>{secs}
-<p><a href="#" style="background:#0F172A;color:#fff;padding:14px 20px;border-radius:8px;text-decoration:none;font-weight:bold">{v['cta']}</a></p></body></html>"""
+<p style="color:#666;font-size:12px">{v.get('newsletter',v['name'])} · Issue #{issue['issue_no']} · {issue['date']} · DRAFT — REVIEW REQUIRED</p>
+<h1>{html.escape(issue['subjects'][0])}</h1><p>Unverified source data; editorial review required.</p><hr>{secs}
+<p>Suggested CTA (verify destination): {html.escape(v['cta'])}</p></body></html>"""
 
 def main():
     ap = argparse.ArgumentParser()
@@ -95,15 +95,18 @@ def main():
     ap.add_argument("--out", default="dist")
     ap.add_argument("--issue", default="001")
     args = ap.parse_args()
+    # Public draft builds must not ingest or publish private API data.
+    for name in ("KILN_API_URL", "KILN_API_KEY", "STPI_API_URL", "STPI_API_KEY", "TIGHTBUCKET_API_URL", "TIGHTBUCKET_API_KEY"):
+        os.environ.pop(name, None)
     datestr = args.date
     outdir = Path(args.out)
     (outdir/"newsletter").mkdir(parents=True, exist_ok=True)
     print(f"🤖 ColdCode LIVE Engine — {datestr} — pulling real data…")
     live = {}
-    print("  → Bidfold (13 sources)…", end=" ", flush=True)
+    print("  → Bidfold (two endpoints attempted)…", end=" ", flush=True)
     live["bidfold"] = get_bidfold_live()
-    print(f"{len(live['bidfold'].get('tenders',[]))} tenders, {len(live['bidfold'].get('errors',[]))} errors")
-    print("  → STPi (121 endpoints)…", end=" ", flush=True)
+    print(f"{len(live['bidfold'].get('tenders',[]))} project/notice records, {len(live['bidfold'].get('errors',[]))} errors")
+    print("  → STPi (one RSS attempt + product facts)…", end=" ", flush=True)
     live["stpi"] = get_stpi_live()
     print(f"{len(live['stpi'].get('vacancies',[]))} vacancies")
     print("  → TightBucket (live audit)…", end=" ", flush=True)
@@ -114,7 +117,7 @@ def main():
     print("ok")
     print("  → KiLN (hub facts.json)…", end=" ", flush=True)
     live["kiln"] = get_kiln_live()
-    print(f"{len(live['kiln'].get('features',[]))} features, byte-identical={live['kiln'].get('byte_identical_mirror_edge')}")
+    print(f"{len(live['kiln'].get('features',[]))} features, parsed facts equal={live['kiln'].get('byte_identical_mirror_edge')}")
     # Save live snapshot
     (outdir/"live-snapshot.json").write_text(json.dumps(live, indent=2, default=str))
     # Generate all ventures with live data
@@ -132,18 +135,19 @@ def main():
     op = next(i for i in issues if i["venture"]["id"]=="openpractice")
     (outdir/"newsletter"/"index.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Open Practice Weekly — Newsletter</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="font-family:system-ui;max-width:720px;margin:0 auto;padding:32px 20px;line-height:1.65;color:#111">
-<p style="color:#666;font-size:12px;letter-spacing:.15em;text-transform:uppercase">Open Practice Weekly · Issue #{op['issue_no']} · {op['date']} · LIVE</p>
-<h1>{op['subjects'][0]}</h1><p>One build you can finish in 30 minutes — offline, no account, no card.</p><hr>
-{''.join(f"<h2>{s['title']}</h2><pre style='white-space:pre-wrap;background:#f6f5f1;padding:16px;border-radius:8px'>{s['body'][:2500]}</pre>" for s in op['sections'])}
+<p style="color:#666;font-size:12px;letter-spacing:.15em;text-transform:uppercase">Open Practice Weekly · Issue #{op['issue_no']} · {op['date']} · DRAFT — REVIEW REQUIRED</p>
+<h1>{html.escape(op['subjects'][0])}</h1><p>Unverified source data; editorial review required.</p><hr>
+{''.join(f"<h2>{html.escape(s['title'])}</h2><pre style='white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f5f1;padding:16px;border-radius:8px'>{html.escape(s['body'][:2500])}</pre>" for s in op['sections'])}
 <p><a href="https://openpractice.whop.site" style="background:#6d28d9;color:#fff;padding:14px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Start this build (Free) →</a></p>
-<p style="color:#666;font-size:13px">Generated autonomously by ColdCode Newsletter Engine from live facts.json (20 paths, 250 activities, 39 tools). <a href="https://coldcode-estate.pages.dev/estate/">Estate status</a></p></body></html>""")
+<h2>All venture drafts</h2><ul>{"".join(f'<li><a href="{html.escape(i["venture"]["id"], quote=True)}/email.html">{html.escape(i["venture"].get("newsletter", i["venture"]["name"]))}</a></li>' for i in issues)}</ul>
+<p style="color:#666;font-size:13px">Draft generated from public facts. Review before sharing; live data coverage is incomplete. <a href="https://coldcode-estate.pages.dev/estate/">Estate status</a></p></body></html>""")
     # Bundle + scheduler
     (outdir/"BUNDLE_LIVE.md").write_text("# ColdCode LIVE Bundle — "+datestr+"\n\n"+"\n\n---\n\n".join(to_md_live(i) for i in issues))
     with open(outdir/"scheduler.csv","w",newline="") as f:
         w=csv.writer(f); w.writerow(["venture","newsletter","cadence","channel","cta"])
         for v in VENTURES: w.writerow([v["name"], v.get("newsletter",v["name"]), v["cadence"], v["channel"], v["cta"]])
     print(f"\n✅ LIVE done → {outdir}/ (newsletter/ + BUNDLE_LIVE.md + live-snapshot.json)")
-    print(f"   Open Practice publish target: {outdir}/newsletter/index.html → /newsletter/ on Cloudflare Pages")
+    print(f"   Draft site root: {outdir}/newsletter/index.html")
     return 0
 
 if __name__ == "__main__":
