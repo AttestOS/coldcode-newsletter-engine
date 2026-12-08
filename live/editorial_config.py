@@ -19,3 +19,26 @@ CONFIG={
  'coldread':dict(title='The Promise Trace',angle='a method for matching marketing claims to evidence and operational delivery, without implying a particular firm has failed',source=FTC,quote='claims in advertisements must be truthful, cannot be deceptive or unfair, and must be evidence-based',context='US FTC guidance is a reference, not legal advice for other jurisdictions.',art='a magnifying circle over layered geometric arcs'),
  'leadloom':dict(title='The Consent Queue',angle='a practical consent-record checklist. LeadLoom is dry-run; no routing or transmission claims',source=ICO,quote='freely given, specific, informed and unambiguous',context='UK ICO guidance is under review; consent rules and other lawful bases vary by jurisdiction. This is not legal advice.',art='linked circles and an envelope-shaped outline'),
 }
+
+# Review-only adaptations of openly licensed publications. Source dates are publication
+# dates, not "today's news". These rights entries apply to the work as a whole; editors
+# must still check the specific passages and exclude third-party media before publication.
+_CC_BY_IGO='https://creativecommons.org/licenses/by/3.0/igo/'
+CONFIG['bidfold'].update(
+ source='https://openknowledge.worldbank.org/entities/publication/7ecfe535-98d3-4564-90a6-7821287aa093',
+ quote='This paper uses administrative tax data on firm-to-firm transactions in Kenya to examine the effects of becoming a government contractor on firm performance.',
+ angle='a practical supplier checklist for considering a government opportunity, distinguishing this Kenya research from actual tender notices',
+ context='Kenya, 2025 research on government contracting; not a live tender, a guarantee or a rule for other countries.',
+ rights={'creator':'Justice Tei Mensah, Peter Chacha Wankuru and Benard K. Kirui','title':'Public Procurement and Firms: Evidence from Kenya','year':'2025','publisher':'World Bank','license':'CC BY 3.0 IGO','license_url':_CC_BY_IGO})
+CONFIG['stpi'].update(
+ source='https://openknowledge.worldbank.org/entities/publication/507e8fdc-3520-4ca1-ba4c-164353d054d1',
+ quote='Addressing the constraints to the private sector development opens the door for productive sectors of the economy to grow and generate quality employment, including but not limited to agribusiness, tourism, and healthcare, among others.',
+ angle='a practical worksheet for matching real candidate evidence to a role, informed by a research report on African job creation',
+ context='Sub-Saharan Africa employment report, October 2025; not a current vacancy, employment guarantee or uniform finding for every country.',
+ rights={'creator':'World Bank','title':'Africa’s Pulse, No. 32: Pathways to Job Creation in Africa','year':'2025','publisher':'World Bank','license':'CC BY 3.0 IGO','license_url':_CC_BY_IGO})
+CONFIG['tightbucket'].update(
+ source='https://openknowledge.worldbank.org/entities/publication/cadfc37b-e2ff-4ff9-a79b-b8b7245a296c',
+ quote='However, access to and use of digital technology among firms is uneven in the region, varying not just among countries but also within them.',
+ angle='a merchant-friendly worksheet for documenting friction in a shopping journey, not a site-specific audit or claim of lost sales',
+ context='African businesses digital adoption report, 2024; do not present this research as a current audit, site-specific fact or universally applicable result.',
+ rights={'creator':'Marcio Cruz, editor','title':'Digital Opportunities in African Businesses','year':'2024','publisher':'World Bank','license':'CC BY 3.0 IGO','license_url':_CC_BY_IGO})
