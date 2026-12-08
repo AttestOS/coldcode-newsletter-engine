@@ -10,6 +10,9 @@ on:
         type: string
 permissions:
   contents: read
+concurrency:
+  group: newsletter-public-draft
+  cancel-in-progress: false
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -21,15 +24,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Generate public-data drafts
+      - name: Generate public-data editorial drafts
         env:
           ISSUE_DATE: ${{ inputs.date }}
+          NEWSLETTER_AI_TOKEN: ${{ secrets.NEWSLETTER_AI_TOKEN }}
+          NEWSLETTER_AI_ACCOUNT_ID: ${{ secrets.NEWSLETTER_AI_ACCOUNT_ID }}
         run: |
           if [ -n "$ISSUE_DATE" ]; then
             [[ "$ISSUE_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || exit 1
-            python3 -m live.engine_live --date "$ISSUE_DATE" --out dist
+            python3 -m live.build_editorial --date "$ISSUE_DATE" --out dist
           else
-            python3 -m live.engine_live --out dist
+            python3 -m live.build_editorial --out dist
           fi
           test -f dist/newsletter/index.html
       - uses: actions/upload-artifact@v4

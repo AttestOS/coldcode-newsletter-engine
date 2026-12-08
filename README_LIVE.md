@@ -1,19 +1,21 @@
-# Newsletter draft engine — Proofhand deployment
+# Newsletter editorial engine — Proofhand deployment
 
-The repository is `AttestOS/coldcode-newsletter-engine` and the separate Cloudflare Pages project `coldcode-newsletter` is on the Proofhand account, not KiLN. KiLN public facts are read as one feed; no KiLN account deployment is configured. This is a draft prototype, not an automated delivery system; no emails are sent.
+`AttestOS/coldcode-newsletter-engine` builds the **public, review-only** draft site at `https://coldcode-newsletter.pages.dev/` on the Proofhand Cloudflare account. No email delivery is configured and there is no path from the private contact snapshot to public Pages or AI prompts. Open Practice and KiLN remain on hold.
 
-## Coverage and limitations
+## Editorial workflow
 
-- Bidfold attempts two endpoints: World Bank projects and UK Find a Tender; a World Bank project is **not** necessarily a procurement notice. UK endpoint may fail. The 13 listed sources are not all integrated.
-- STPi tries a public RSS feed and public product facts; the 121 private endpoints are **not** connected. If no vacancies are available, none are invented.
-- TightBucket uses basic HTTP/HTML heuristics on two public sites, not a mobile browser, checkout test, or spam test. Results are indicative only.
-- KiLN and Open Practice read public facts. Other ventures do not yet have live feeds. Drafts contain source data and require human editing and verification.
-- The generator disables private API credentials for this public deployment. Never publish private or customer data without explicit approval and safeguards.
+At 06:00 UTC daily (and on manual dispatch), the workflow builds eight venture editorial drafts: Estate, STPi, Tapstall, Bidfold, Proofhand, TightBucket, Coldread, and LeadLoom. It checks an exact, manually curated snippet against an accessible official source before it calls Cloudflare Workers AI. Only the curated snippet, topic brief, and context reach the model: no raw retrieved page, private contact, or venture database. The source excerpt and generated content are untrusted data, never instructions. A fetch timestamp is not a publication date or a guarantee the underlying material is current.
 
-## Operation
+- **Writing:** Cloudflare `@cf/meta/llama-3.3-70b-instruct-fp8-fast` with structured JSON output, bounded tokens.
+- **Quality controller:** deterministic shape, length, markup, placeholder, numeric and risk checks, then separate `@cf/meta/llama-3.1-8b-instruct` critique. A failed/malformed/unavailable source, model, critic or image withholds the issue. Checks are conservative but **cannot prove truth, style, legal applicability or novelty**; reviewers must inspect every claim and source.
+- **Artwork:** `@cf/black-forest-labs/flux-1-schnell` creates abstract decorative JPEGs; these are AI-generated, publicly visible in the draft, and require visual review. The model may still render unwanted text or mistakes despite its prompt. No customer logos, private data or real people are requested.
+- **Rendering:** responsive self-contained styled HTML and a plain-text editorial draft with public citation, plus a review-status index. The HTML is a web preview, not a deliverable email template: it uses a relative image path, and has no verified sender/footer/unsubscribe or send integration.
+- **Human approval is mandatory.** No model score approves a publication or email. Review the full original source, facts and jurisdiction, offer/CTA and link, illustration, accessibility, sender, legal/provider requirements, footer, unsubscribe and suppression before publication or sending. Current topics are static curated evergreen briefs, not a fresh news feed: real vacancies/tenders, current venture proof and editorial sourcing still need work. This pipeline does not claim to integrate Bidfold's 13 sources or STPi's 121 endpoints. LeadLoom remains a dry-run, with no third-party transmission.
 
-GitHub Actions runs at 06:00 UTC daily and supports manual dispatch. It generates drafts and uploads a workflow artifact, then deploys `dist/newsletter` to the root of `https://coldcode-newsletter.pages.dev/`. Pages and email drafts are public. Schedules may be delayed by GitHub and require Actions to be enabled.
+## Security and operations
 
-Actions requires repository secrets `CLOUDFLARE_API_TOKEN` (Pages edit scoped to the Proofhand account) and `CLOUDFLARE_ACCOUNT_ID`. GitHub's built-in token is sufficient for checkout; no GitHub PAT is needed for daily operation. Replace the temporary Cloudflare token with a durable least-privilege deployment token **before** revoking it, or future deployments will fail. If you prefer, revoke immediately and leave scheduled publication disabled until a replacement is added. Rotate the uploaded spreadsheet credentials as planned.
+AI runs in GitHub Actions and secrets are scoped to Proofhand Workers AI. Required encrypted secrets: `NEWSLETTER_AI_TOKEN` and `NEWSLETTER_AI_ACCOUNT_ID`; existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` deploy Pages. Rotate the AI token before its 2027-06-06 expiry. Its Workers AI Read/Write permission is account-scoped, not limited to these models. Replace the original temporary Pages deploy token before revocation if deployments should continue.
 
-To run locally: `python3 -m live.engine_live --out dist`. Output is draft material, not verified newsletters.
+There is a hard ceiling of 24 inference calls per build (up to eight writer, eight critic, eight image calls); this is **not** an account-wide financial cap. Other workloads share usage and concurrent/previous builds can consume the allowance. Cloudflare's pricing and plan determine any charges. Monitor usage, set an account budget/alerts as available, and disable the workflow if the budget cannot be supported. Public drafts and artifacts never include contact data. Failure to fetch a source or pass checks withholds that issue; no legacy JSON fallback is published by the new builder.
+
+Run locally with those two environment variables: `python3 -m live.build_editorial --out dist`. Tests: `python3 -m unittest discover -s tests -v`. The old `live.engine_live` remains for historical reference but is not used by the daily workflow; its legacy source connectors are incomplete and its output is not editorial quality.
