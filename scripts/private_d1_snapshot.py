@@ -62,7 +62,7 @@ def query(path, token, sql):
     rows = []
     for offset in range(0, 100000, 250):
         pages = api(path, token, f'{sql} LIMIT 250 OFFSET {offset}')
-        if any(not p.get('success', True) for p in pages):
+        if not pages or any(not isinstance(p, dict) or not p.get('success', False) or not isinstance(p.get('results'), list) for p in pages):
             raise RuntimeError('query failed')
         part = [row for p in pages for row in p.get('results', [])]
         rows.extend(part)
@@ -70,36 +70,29 @@ def query(path, token, sql):
             return rows
     raise RuntimeError('data exceeds safety limit')
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out-dir', required=True, help='Private directory outside this repository')
-    args = parser.parse_args()
-    directory = Path(args.out_dir).resolve()
-    repo = Path(__file__).resolve().parent.parent
-    if directory.is_relative_to(repo):
-        raise ValueError('private outputs must be outside repository')
-    # Tokens are passed via the environment, never written to the repository or logs.
-    env_names = {'stpi': 'STPI_CF_API_TOKEN', 'deskos': 'BIDFOLD_CF_API_TOKEN',
-                 'attestos': 'PROOFHAND_CF_API_TOKEN', 'tightbucket': 'TIGHTBUCKET_CF_API_TOKEN',
-                 'mecha': 'COLDREAD_CF_API_TOKEN'}
-    tokens = {key: os.environ.get(name, '').strip() for key, name in env_names.items()}
+def collect(tokens, source_map=None):
+    """Return in-memory private rows and coverage state; never log individual contacts."""
     owner_mail = {x.strip().lower() for x in os.environ.get('NEWSLETTER_OWNER_EMAILS', '').split(',') if EMAIL.fullmatch(x.strip())}
     blocked, blocked_domains, candidates, failures = set(owner_mail), set(), {}, []
     for col, (dbname, sent_sql, block_sqls) in SOURCES.items():
         try:
             token = tokens[col]
             if not token: raise RuntimeError('token not set')
-            accounts = api('/accounts?per_page=100', token)
-            matches = []
-            for account in accounts:
-                dbs = api('/accounts/' + account['id'] + '/d1/database?per_page=100', token)
-                matches.extend((account['id'], d['uuid']) for d in dbs if d['name'] == dbname)
+            explicit = source_map.get(col) if source_map else None
+            if explicit:
+                matches = [(explicit['account_id'], explicit['database_id'])]
+            else:
+                accounts = api('/accounts?per_page=100', token)
+                matches = []
+                for account in accounts:
+                    dbs = api('/accounts/' + account['id'] + '/d1/database?per_page=100', token)
+                    matches.extend((account['id'], d['uuid']) for d in dbs if d['name'] == dbname)
             if len(matches) != 1:
                 raise RuntimeError('database missing or ambiguous')
             account_id, db_id = matches[0]
             path = '/accounts/' + account_id + '/d1/database/' + db_id + '/query'
             for sql in block_sqls:
-                for item in query(path, token, sql):
+                for item in query(path, token, sql + " ORDER BY value"):
                     value = str(item.get('value') or '').strip().lower().removeprefix('@')
                     if EMAIL.fullmatch(value): blocked.add(value)
                     elif DOMAIN.fullmatch(value): blocked_domains.add(value)
@@ -120,6 +113,22 @@ def main():
                          'source': 'existing venture sent-mail ledger', 'send_state': 'smtp_accepted_no_known_bounce',
                          'last_sent_recorded': record.get('last_sent'), 'snapshot_at': at,
                          'review_status': 'provisional_not_authorized_for_sending'})
+    return rows, [VENTURE_IDS[v] for v in failures], at
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out-dir', required=True, help='Private directory outside this repository')
+    args = parser.parse_args()
+    directory = Path(args.out_dir).resolve()
+    repo = Path(__file__).resolve().parent.parent
+    if directory.is_relative_to(repo):
+        raise ValueError('private outputs must be outside repository')
+    env_names = {'stpi': 'STPI_CF_API_TOKEN', 'deskos': 'BIDFOLD_CF_API_TOKEN',
+                 'attestos': 'PROOFHAND_CF_API_TOKEN', 'tightbucket': 'TIGHTBUCKET_CF_API_TOKEN',
+                 'mecha': 'COLDREAD_CF_API_TOKEN'}
+    tokens = {key: os.environ.get(name, '').strip() for key, name in env_names.items()}
+    rows, failures, at = collect(tokens)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(directory, 0o700)
     filename = directory / ('snapshot-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.jsonl')
@@ -127,7 +136,7 @@ def main():
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
         for row in rows: f.write(json.dumps(row, ensure_ascii=True) + '\n')
     print(json.dumps({'snapshot_path': str(filename), 'counts_by_venture': {VENTURE_IDS[v]: sum(r['venture'] == VENTURE_IDS[v] for r in rows) for v in SOURCES},
-                      'unavailable_sources': [VENTURE_IDS[v] for v in failures],
+                      'unavailable_sources': failures,
                       'not_integrated': ['tapstall', 'openpractice', 'kiln', 'leadloom', 'estate', 'jacaranda'],
                       'warning': 'Provisional only: SMTP acceptance is not proof of delivery; unprocessed bounces, stops and inaccessible ventures are not covered. No messages sent.'}, indent=2))
 

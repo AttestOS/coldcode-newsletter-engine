@@ -100,6 +100,33 @@ def select(records: list[dict], manifests: list[dict], now: datetime | None = No
                     "note": "Preview only; no messages sent. Eligibility depends on complete, accurate exports and legal review."}
 
 
+def select_provisional_snapshot(rows: list[dict], failures: list[str], now: datetime | None = None) -> tuple[list[dict], dict]:
+    """Select the five-source private snapshot without claiming complete inbox coverage.
+
+    Importer excludes known cross-source suppressions first; a failed source aborts
+    the whole refresh because its suppression data could apply to other ventures.
+    These rows must never be treated as campaign authorization.
+    """
+    if failures:
+        raise ValueError("source unavailable: refresh blocked")
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    ventures = {"stpi", "bidfold", "proofhand", "tightbucket", "coldread"}
+    selected = {}
+    for row in rows:
+        if not isinstance(row, dict): raise ValueError("invalid snapshot row")
+        v, email = row.get("venture"), row.get("email")
+        if v not in ventures or not isinstance(email, str) or not EMAIL.fullmatch(email.strip()): raise ValueError("invalid snapshot row")
+        if row.get("send_state") != "smtp_accepted_no_known_bounce" or row.get("review_status") != "provisional_not_authorized_for_sending": raise ValueError("unreviewed source state")
+        at = timestamp(row.get("snapshot_at"))
+        if at > now or now - at > timedelta(hours=1): raise ValueError("stale or future snapshot")
+        if not row.get("last_sent_recorded"): raise ValueError("missing sent evidence")
+        email = email.strip().lower()
+        selected[(v,email)] = {"venture":v, "email":email, "last_sent_recorded":row["last_sent_recorded"]}
+    result = [selected[k] for k in sorted(selected)]
+    counts = {v: sum(x['venture']==v for x in result) for v in sorted(ventures)}
+    return result, {"eligible_per_venture":counts, "status":"provisional_not_authorized_for_sending", "inbox_coverage_complete":False}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--events", required=True, help="Private JSONL event export")

@@ -1,8 +1,8 @@
-# Private newsletter contact selection — proposed, review required
+# Private newsletter contact selection — provisional, review required
 
 Per the owner's instruction, select per venture from addresses with a recorded sent/SMTP-accepted or delivered message, excluding known bounces, unavailable addresses, complaints, stop requests, unsubscribes and suppressions. Do not require newsletter opt-in as a selection rule. This is **not permission to send**; jurisdictional requirements, provider policy and lawful basis must be reviewed before any campaign. SMTP acceptance and absence of a known bounce do not prove delivery; late or unprocessed bounces and stops remain possible.
 
-No code here sends messages. Inputs and outputs contain private contact data and must never enter the public repository, Pages site, workflow artifacts or logs. The GitHub Actions newsletter workflow does not run these scripts or publish their output.
+No code here sends messages. Inputs and outputs contain private contact data and must never enter the public repository, Pages site, workflow artifacts or logs. The scheduled GitHub Actions workflow runs a separate private refresh job. The contacts are never included in Pages or artifacts; only aggregate counts appear in the job log.
 
 ## Read-only provisional D1 snapshot
 
@@ -13,6 +13,12 @@ python3 scripts/private_d1_snapshot.py --out-dir /private/newsletter-contacts
 ```
 
 The output is a new 0600 JSONL file in the directory provided; it contains actual addresses, canonical venture IDs and newsletter names. The script refuses to write inside the repository and prints aggregate counts, source failures and coverage limitations only. It does not connect Tapstall, Open Practice, KiLN, LeadLoom, the estate or Jacaranda. The owner confirmed the former Jacaranda-branded Mechanism Audit was rebranded Coldread; its sent history maps to the Coldread newsletter. Other suppression systems, unmatched stop replies, unprocessed/late bounces, sending identities and mailbox monitoring need verification. Marked **provisional**, the snapshot is not a complete or send-ready list. Generate a fresh snapshot and recheck every applicable suppression store immediately before any future send. Existing temporary credentials will need replacements with appropriately scoped, durable credentials before an automated refresh can run.
+
+## Scheduled engine refresh
+
+A separate GitHub Actions workflow runs daily at 06:15 UTC and supports manual dispatch. It calls the D1 importer and `select_provisional_snapshot`, failing the entire refresh if any of the five sources fails (because that source could contain suppressions relevant to another). It atomically replaces one record in the private Proofhand D1 database `coldcode-newsletter-contacts`. The table has no public Pages/Worker route or binding. Only source counts are logged. It is marked `provisional_not_authorized_for_sending` because live inbox/backfill and other ventures are not fully covered. No mail is sent. Any future consumer must reject stale snapshots, recheck current suppression and obtain explicit send authorization and legal/provider review.
+
+The source account tokens are stored in GitHub Actions secrets and should have D1 read/metadata access only. Destination D1 write access is stored separately. Cloudflare account-scoped D1 permissions may cover other databases in the same account; use the narrowest supported policy, monitor and rotate tokens, and replace any temporary access before revocation. A failure leaves the previous snapshot in storage; it must not be assumed fresh. Unknown/missing sources remain explicit blockers, not proof of no exclusions.
 
 ## Generic private event selector
 
