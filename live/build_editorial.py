@@ -2,7 +2,7 @@
 import argparse,html,json,os,shutil
 from datetime import date
 from pathlib import Path
-from .editorial import CONFIG, CloudflareAI, generate, render, render_blocked
+from .editorial import CONFIG, CloudflareAI, generate, render, render_blocked, attribution
 
 def build(out,day,ai):
     root=Path(out)/'newsletter'
@@ -17,7 +17,7 @@ def build(out,day,ai):
             article=result['article']
             lines=['# '+article['subject'],'',article['dek'],'']
             for section in article['sections']:lines+=['## '+section['title'],'',section['body'],'']
-            lines+=['## Takeaway','',article['takeaway'],'','Source: '+cfg['source'],'','DRAFT — human review required; not approved for sending.']
+            lines+=['## Takeaway','',article['takeaway'],'','Source: '+cfg['source'],'',attribution(cfg),'','Source passage and any third-party material require rights review. DRAFT — human review required; not approved for sending.']
             (dest/'issue.md').write_text('\n'.join(lines),encoding='utf8')
         else:(dest/'email.html').write_text(render_blocked(vid,result['reason'],day),encoding='utf8')
         print(vid,':',result['state'],result.get('reason',''))

@@ -46,4 +46,48 @@ class EditorialTests(unittest.TestCase):
  def test_call_limit_fails_closed(self):
   ai=CloudflareAI('a'*32,'token',0)
   with self.assertRaises(ValueError):ai.run('ignored',{})
+
+class ReuseAndRedirectTests(unittest.TestCase):
+ def test_known_commercial_license_required_before_any_fetch_or_ai(self):
+  from live.editorial import rights_ok
+  cfg=CONFIG['stpi']
+  self.assertTrue(rights_ok(cfg))
+  for rights in (None, {}, {**cfg['rights'],'license':'CC BY-NC 3.0 IGO'},
+                 {**cfg['rights'],'license_url':'https://evil.example/'}):
+   self.assertFalse(rights_ok({**cfg,'rights':rights}))
+  with patch.dict(CONFIG, {'no_rights':{'title':'Undocumented'}}), patch('live.editorial.check_source') as source:
+   self.assertEqual(generate(FakeAI(),'no_rights')['state'],'blocked')
+   source.assert_not_called()
+ def test_redirect_rejected_before_off_origin_request(self):
+  import urllib.request
+  from live.editorial import SameOriginRedirect, _origin
+  h=SameOriginRedirect(_origin('https://source.test/a'))
+  req=urllib.request.Request('https://source.test/a')
+  for target in ('https://other.test/b','http://source.test/b','https://source.test:8443/b','https://user@source.test/b'):
+   with self.assertRaises(ValueError):h.redirect_request(req,None,302,'Found',{},target)
+  self.assertEqual(h.redirect_request(req,None,302,'Found',{},'https://source.test/b').full_url,'https://source.test/b')
+ def test_source_final_origin_and_source_changed_fail(self):
+  class Response:
+   status=200
+   def __enter__(self):return self
+   def __exit__(self,*a):pass
+   def __init__(self,url,body):self.url=url;self.body=body
+   def geturl(self):return self.url
+   def read(self,n):return self.body
+  cfg={'source':'https://source.test/article','quote':'Exact verified sentence.'}
+  self.assertTrue(check_source(cfg,lambda *a,**kw:Response(cfg['source'],b'<p>Exact verified sentence.</p>')))
+  with self.assertRaises(ValueError):check_source(cfg,lambda *a,**kw:Response('https://other.test/x',b'Exact verified sentence.'))
+  with self.assertRaises(ValueError):check_source(cfg,lambda *a,**kw:Response(cfg['source'],b'<p>Changed source</p>'))
+ def test_attribution_is_rendered_with_license_and_changes(self):
+  page=render('stpi',{'article':ARTICLE,'checked_at':'2026-12-07T00:00:00+00:00'},'2026-12-07')
+  for text in ('World Bank','CC BY 3.0 IGO','https://creativecommons.org/licenses/by/3.0/igo/','Changes:','does not endorse','rights review'):
+   self.assertIn(text,page)
+ def test_review_output_has_markdown_attribution(self):
+  result={'state':'review','article':ARTICLE,'checked_at':'2026-12-07T00:00:00+00:00','image':b'fake'}
+  with tempfile.TemporaryDirectory() as d, patch('live.build_editorial.generate',return_value=result):
+   # Build is called with a single permitted source to isolate the attribution path.
+   with patch.dict(CONFIG, {'stpi':CONFIG['stpi']},clear=True):build(d,'2026-12-07',FakeAI())
+   txt=(Path(d)/'newsletter'/'stpi'/'issue.md').read_text()
+   self.assertIn('CC BY 3.0 IGO',txt);self.assertIn('Changes:',txt);self.assertIn('not approved for sending',txt)
+
 if __name__=='__main__':unittest.main()
