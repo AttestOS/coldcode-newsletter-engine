@@ -1,0 +1,32 @@
+name: Private newsletter contact refresh
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: private-newsletter-contact-refresh
+  cancel-in-progress: false
+jobs:
+  refresh-private-recipients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh private provisional contacts
+        env:
+          STPI_CF_API_TOKEN: ${{ secrets.NEWSLETTER_STPI_D1_READ }}
+          BIDFOLD_CF_API_TOKEN: ${{ secrets.NEWSLETTER_BIDFOLD_D1_READ }}
+          PROOFHAND_CF_API_TOKEN: ${{ secrets.NEWSLETTER_PROOFHAND_D1_READ }}
+          TIGHTBUCKET_CF_API_TOKEN: ${{ secrets.NEWSLETTER_TIGHTBUCKET_D1_READ }}
+          COLDREAD_CF_API_TOKEN: ${{ secrets.NEWSLETTER_COLDREAD_D1_READ }}
+          NEWSLETTER_SOURCE_MAP: ${{ secrets.NEWSLETTER_SOURCE_MAP }}
+          NEWSLETTER_OWNER_EMAILS: ${{ secrets.NEWSLETTER_OWNER_EMAILS }}
+          NEWSLETTER_PRIVATE_ACCOUNT_ID: ${{ secrets.NEWSLETTER_PRIVATE_ACCOUNT_ID }}
+          NEWSLETTER_PRIVATE_DB_ID: ${{ secrets.NEWSLETTER_PRIVATE_DB_ID }}
+          NEWSLETTER_PRIVATE_WRITE_TOKEN: ${{ secrets.NEWSLETTER_PRIVATE_D1_WRITE }}
+        run: python3 scripts/refresh_private.py
